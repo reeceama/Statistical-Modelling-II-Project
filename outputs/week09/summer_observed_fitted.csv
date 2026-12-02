@@ -1,0 +1,25 @@
+"position","load_band","injured","Freq","Fitted_Two_Way"
+"DEF","Low","Not injured",57,59.15
+"FWD","Low","Not injured",23,22.89
+"GK","Low","Not injured",9,9.91
+"MID","Low","Not injured",46,43.04
+"DEF","Medium","Not injured",68,66.32
+"FWD","Medium","Not injured",55,53.83
+"GK","Medium","Not injured",16,15.47
+"MID","Medium","Not injured",62,65.39
+"DEF","High","Not injured",57,56.53
+"FWD","High","Not injured",33,34.28
+"GK","High","Not injured",20,19.61
+"MID","High","Not injured",59,58.57
+"DEF","Low","Injured",9,6.85
+"FWD","Low","Injured",3,3.11
+"GK","Low","Injured",3,2.09
+"MID","Low","Injured",3,5.96
+"DEF","Medium","Injured",9,10.68
+"FWD","Medium","Injured",9,10.17
+"GK","Medium","Injured",4,4.53
+"MID","Medium","Injured",16,12.61
+"DEF","High","Injured",16,16.47
+"FWD","High","Injured",13,11.72
+"GK","High","Injured",10,10.39
+"MID","High","Injured",20,20.43
