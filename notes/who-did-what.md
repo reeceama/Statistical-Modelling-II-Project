@@ -59,7 +59,7 @@ Running record of each member's contributions, updated weekly.
 | Sabrina | |
 | Saema   | Created win, draw and loss categories and investigated whether match outcomes were associated with home/away status. 
 | Sufia   | I tested whether injury rates differ between teams using a chi squared test and a simulated p value. They don't (p = 0.31); only Grantwick FC stands out. |
-| Summer  | |
+| Summer  | Investigated the association between previous injuries and current injury status using contingency tables and injury proportions for 620 players. Performed a Pearson chi-squared test (χ² = 35.258, p < 0.001) and a trend test (χ² = 35.086, p < 0.001), finding strong evidence of an increasing injury rate with previous injury count. Checked expected frequencies and standardised residuals, and used a Monte Carlo simulation to confirm the association due to one small expected count. Saved the contingency table, expected counts, standardised residuals and test results as CSV files. (19 Nov)|
 
 ## Week 09 — Contingency tables II
 
@@ -69,7 +69,7 @@ Running record of each member's contributions, updated weekly.
 | Sabrina | |
 | Saema   | Calculated and interpreted conditional odds ratios for the relationship between playing position and injury at different training load levels.
 | Sufia   | I looked at match results by venue and opponent strength using a three way table and log linear models. Home/away matters most (65% wins at home vs 30% away); opponent strength adds little. |
-| Summer  | |
+| Summer  | Created a three-way contingency table of playing position, training-load band and injury status for 620 players. Fitted independence, two-way association and saturated log-linear models. Compared model fit using residual deviances and likelihood-ratio tests. The two-way model showed no significant lack of fit (p = 0.548), while the independence model showed evidence of poor fit (p = 0.009). Checked fitted counts and noted that three were below five. Saved the contingency table, model comparison and observed-versus-fitted counts as CSV files. Training-load bands remain subject to group agreement. (23 Nov)|
 
 ## Week 10 — Specialised models
 
