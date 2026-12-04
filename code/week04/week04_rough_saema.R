@@ -144,7 +144,6 @@ ggsave(
   height = 6,
   dpi = 300
 )
-
 # Report point:
 # Describe how fitted risk changes with training load and whether the pattern
 # differs by position. These are model-based predictions, not raw injury rates.
