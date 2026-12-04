@@ -172,7 +172,6 @@ ggsave(
   dpi = 300
 )
 
-
 # 9. MINUTES PLAYED WITHIN EACH TEAM
 
 p3 <- ggplot(
