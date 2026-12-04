@@ -11,8 +11,6 @@ matches <- read.csv("data/ashford_matches.csv")
 dir.create("outputs/week02", recursive = TRUE, showWarnings = FALSE)
 
 
-
-
 # 2. EXPLORE THE DATA
 
 
