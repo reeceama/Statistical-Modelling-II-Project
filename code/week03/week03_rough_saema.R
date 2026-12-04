@@ -1,29 +1,103 @@
-# Week 03 — Introduction to GLMs
+# ============================================================
+# WEEK 03 — INTRODUCTION TO GLMs
 # Rough exploratory work: Saema
 # Keep everything; move good work into week03_final.R.
 # Save outputs to outputs/week03/ with your name in the file name.
+# ============================================================
+
+
+# 1. LOAD REQUIRED LIBRARIES
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 
+
+# 2. LOAD THE DATASETS
+
 players <- read.csv("data/league_players.csv")
 matches <- read.csv("data/ashford_matches.csv")
 
+
+# Create the output folder if it does not already exist.
+
+dir.create("outputs/week03",
+           recursive = TRUE,
+           showWarnings = FALSE)
+
+
+# 3. PREPARE THE DATA
+
 players <- players %>%
   mutate(
-    team = factor(team),
-    position = factor(position),
-    training_load = ordered(training_load, levels = 1:5),
-    injured = as.integer(injured))
+    team = as.factor(team),
+    position = as.factor(position),
+    training_load = ordered(training_load, levels = 1:5)
+  )
+
+# Check injury coding before calculating injury rates.
+# This ensures injured is represented as 0 and 1.
+
+if (is.character(players$injured) ||
+    is.factor(players$injured)) {
+  players$injured <- as.integer(
+    as.character(players$injured)
+  )
+}
+
 
 matches <- matches %>%
-  mutate(home_away = factor(home_away, levels = c("Away", "Home")))
+  mutate(
+    home_away = factor(home_away,
+                       levels = c("Away", "Home"))
+  )
 
-# WEEK 03 — Section 4: Grouping by team
-# Aim: show how player outcomes vary by team and explain why clustering may matter.
 
-# Summarise the outcomes by team.
+# 4. EXPLORE THE DATA
+
+
+# Number of rows and columns
+
+dim(players)
+dim(matches)
+
+
+# Variable names
+
+names(players)
+names(matches)
+
+
+# First six rows
+
+head(players)
+head(matches)
+
+
+# Structure and variable types
+
+str(players)
+str(matches)
+
+
+# Summary statistics
+
+summary(players)
+summary(matches)
+
+
+# 5. CHECK FOR MISSING VALUES
+
+
+colSums(is.na(players))
+colSums(is.na(matches))
+
+
+# 6. GROUPING PLAYERS BY TEAM
+
+
+# Summarise player outcomes by team.
+
 team_summary <- players %>%
   group_by(team) %>%
   summarise(
@@ -36,21 +110,127 @@ team_summary <- players %>%
   ) %>%
   arrange(desc(injury_rate))
 
+
+# Display team summary
+
 print(team_summary)
 
-# Injury rates by team.
-ggplot(team_summary, aes(x = reorder(team, injury_rate), y = injury_rate)) +
-  geom_col() + coord_flip() +
-  labs(title = "Injury rate by team", x = "Team", y = "Proportion injured")
 
-# Mean minutes played by team.
-ggplot(team_summary, aes(x = reorder(team, mean_minutes), y = mean_minutes)) +
-  geom_col() + coord_flip() +
-  labs(title = "Mean minutes played by team", x = "Team", y = "Mean minutes")
+# Save team summary
 
-# Show the spread of minutes played within each team.
-ggplot(players, aes(x = team, y = minutes_played)) +
-  geom_boxplot() + coord_flip() +
-  labs(title = "Minutes played within each team", x = "Team", y = "Minutes played")
+write.csv(
+  team_summary,
+  "outputs/week03/saema_team_summary.csv",
+  row.names = FALSE
+)
+
+
+# 7. INJURY RATE BY TEAM
+
+
+p1 <- ggplot(
+  team_summary,
+  aes(x = reorder(team, injury_rate),
+      y = injury_rate)
+) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Injury Rate by Team",
+    x = "Team",
+    y = "Proportion Injured"
+  )
+
+
+print(p1)
+
+
+# Save plot
+
+ggsave(
+  "outputs/week03/saema_injury_rate_by_team.png",
+  plot = p1,
+  width = 9,
+  height = 6,
+  dpi = 300
+)
+
+
+# 8. MEAN MINUTES PLAYED BY TEAM
+
+
+p2 <- ggplot(
+  team_summary,
+  aes(x = reorder(team, mean_minutes),
+      y = mean_minutes)
+) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Mean Minutes Played by Team",
+    x = "Team",
+    y = "Mean Minutes Played"
+  )
+
+
+print(p2)
+
+
+# Save plot
+
+ggsave(
+  "outputs/week03/saema_mean_minutes_by_team.png",
+  plot = p2,
+  width = 9,
+  height = 6,
+  dpi = 300
+)
+
+
+# 9. MINUTES PLAYED WITHIN EACH TEAM
+
+
+p3 <- ggplot(
+  players,
+  aes(x = team,
+      y = minutes_played)
+) +
+  geom_boxplot() +
+  coord_flip() +
+  labs(
+    title = "Minutes Played Within Each Team",
+    x = "Team",
+    y = "Minutes Played"
+  )
+
+
+print(p3)
+
+
+# Save plot
+
+ggsave(
+  "outputs/week03/saema_minutes_by_team_boxplot.png",
+  plot = p3,
+  width = 9,
+  height = 6,
+  dpi = 300
+)
+
+
+# 10. FINAL CHECKS
+
+
+# Display team summary
+
+print(team_summary)
+
+
+# Check saved output files
+
+list.files("outputs/week03")
+
+
+# 11. LOAD PROJECT SETUP
 
 source("code/setup.R")
