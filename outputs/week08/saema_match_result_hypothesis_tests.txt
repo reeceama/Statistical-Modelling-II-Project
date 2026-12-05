@@ -1,0 +1,40 @@
+CONTINGENCY TABLE: OBSERVED COUNTS
+      
+       Loss Draw Win
+  Away   10    6   7
+  Home    3    5  15
+
+CONTINGENCY TABLE: ROW PROPORTIONS
+      
+            Loss      Draw       Win
+  Away 0.4347826 0.2608696 0.3043478
+  Home 0.1304348 0.2173913 0.6521739
+
+PEARSON'S CHI-SQUARED TEST
+
+	Pearson's Chi-squared test
+
+data:  result_table
+X-squared = 6.7692, df = 2, p-value = 0.03389
+
+
+EXPECTED COUNTS
+      
+       Loss Draw Win
+  Away  6.5  5.5  11
+  Home  6.5  5.5  11
+
+STANDARDIZED RESIDUALS
+      
+             Loss       Draw        Win
+  Away  2.2921778  0.3456595 -2.3613042
+  Home -2.2921778 -0.3456595  2.3613042
+
+FISHER'S EXACT TEST (2 x 3)
+
+	Fisher's Exact Test for Count Data
+
+data:  result_table
+p-value = 0.02911
+alternative hypothesis: two.sided
+
