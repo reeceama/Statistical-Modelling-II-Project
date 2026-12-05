@@ -1,0 +1,53 @@
+EXCESS ZEROS DIAGNOSTIC SUMMARY
+         outcome observed_zeros expected_zeros observed_zero_proportion
+1   goals_scored             14       15.00306                0.3043478
+2 goals_conceded             17       21.67481                0.3695652
+  expected_zero_proportion      AIC
+1                0.3261534 133.4326
+2                0.4711915 101.8495
+
+POISSON MODEL: GOALS SCORED
+
+Call:
+glm(formula = goals_scored ~ home_away + opponent_rank, family = poisson(link = "log"), 
+    data = matches)
+
+Coefficients:
+              Estimate Std. Error z value Pr(>|z|)   
+(Intercept)   -0.89880    0.37052  -2.426  0.01528 * 
+home_awayHome  0.69315    0.27386   2.531  0.01137 * 
+opponent_rank  0.05435    0.01939   2.802  0.00507 **
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 64.844  on 45  degrees of freedom
+Residual deviance: 49.785  on 43  degrees of freedom
+AIC: 133.43
+
+Number of Fisher Scoring iterations: 5
+
+
+POISSON MODEL: GOALS CONCEDED
+
+Call:
+glm(formula = goals_conceded ~ home_away + opponent_rank, family = poisson(link = "log"), 
+    data = matches)
+
+Coefficients:
+              Estimate Std. Error z value Pr(>|z|)  
+(Intercept)    0.67312    0.31311   2.150   0.0316 *
+home_awayHome -0.65393    0.34194  -1.912   0.0558 .
+opponent_rank -0.05183    0.02378  -2.180   0.0293 *
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 41.566  on 45  degrees of freedom
+Residual deviance: 32.797  on 43  degrees of freedom
+AIC: 101.85
+
+Number of Fisher Scoring iterations: 5
+

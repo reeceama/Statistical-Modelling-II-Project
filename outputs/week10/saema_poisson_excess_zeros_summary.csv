@@ -1,0 +1,3 @@
+"outcome","observed_zeros","expected_zeros","observed_zero_proportion","expected_zero_proportion","AIC"
+"goals_scored",14,15.0030564331594,0.304347826086957,0.326153400720856,133.432634173547
+"goals_conceded",17,21.6748068383478,0.369565217391304,0.471191453007561,101.849472966489
