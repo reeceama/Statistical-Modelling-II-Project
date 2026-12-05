@@ -1,0 +1,158 @@
+========================================
+Load_1 
+========================================
+
+Call:
+glm(formula = injured ~ position, family = binomial, data = dat)
+
+Coefficients:
+             Estimate Std. Error z value Pr(>|z|)
+(Intercept)   -1.0986     1.1547  -0.951    0.341
+positionFWD   -0.6931     1.5811  -0.438    0.661
+positionGK     1.0986     1.8257   0.602    0.547
+positionMID  -18.4675  4064.6350  -0.005    0.996
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 16.908  on 19  degrees of freedom
+Residual deviance: 13.013  on 16  degrees of freedom
+AIC: 21.013
+
+Number of Fisher Scoring iterations: 18
+
+
+EXPONENTIATED COEFFICIENTS (ODDS RATIOS & 95% WALD CI)
+                      OR      2.5 %    97.5 %
+(Intercept) 3.333333e-01 0.03467335   3.20451
+positionFWD 5.000000e-01 0.02254770  11.08761
+positionGK  3.000000e+00 0.08376199 107.44731
+positionMID 9.543016e-09 0.00000000       Inf
+
+========================================
+Load_2 
+========================================
+
+Call:
+glm(formula = injured ~ position, family = binomial, data = dat)
+
+Coefficients:
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)  -1.9095     0.3788  -5.041 4.64e-07 ***
+positionFWD  -0.2305     0.8381  -0.275    0.783    
+positionGK    0.5232     0.8767   0.597    0.551    
+positionMID  -0.6554     0.7089  -0.925    0.355    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 93.710  on 132  degrees of freedom
+Residual deviance: 92.093  on 129  degrees of freedom
+AIC: 100.09
+
+Number of Fisher Scoring iterations: 5
+
+
+EXPONENTIATED COEFFICIENTS (ODDS RATIOS & 95% WALD CI)
+                   OR      2.5 %    97.5 %
+(Intercept) 0.1481481 0.07050638 0.3112892
+positionFWD 0.7941176 0.15364844 4.1043230
+positionGK  1.6875000 0.30271668 9.4070015
+positionMID 0.5192308 0.12941127 2.0832853
+
+========================================
+Load_3 
+========================================
+
+Call:
+glm(formula = injured ~ position, family = binomial, data = dat)
+
+Coefficients:
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)  -2.0223     0.3547  -5.701 1.19e-08 ***
+positionFWD   0.2122     0.5051   0.420    0.674    
+positionGK    0.6360     0.6621   0.961    0.337    
+positionMID   0.6677     0.4522   1.477    0.140    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 209.36  on 238  degrees of freedom
+Residual deviance: 206.70  on 235  degrees of freedom
+AIC: 214.7
+
+Number of Fisher Scoring iterations: 4
+
+
+EXPONENTIATED COEFFICIENTS (ODDS RATIOS & 95% WALD CI)
+                   OR      2.5 %   97.5 %
+(Intercept) 0.1323529 0.06604046 0.265251
+positionFWD 1.2363636 0.45943116 3.327147
+positionGK  1.8888889 0.51601947 6.914276
+positionMID 1.9498208 0.80374958 4.730082
+
+========================================
+Load_4 
+========================================
+
+Call:
+glm(formula = injured ~ position, family = binomial, data = dat)
+
+Coefficients:
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)  -1.2528     0.3273  -3.827  0.00013 ***
+positionFWD   0.3365     0.5312   0.633  0.52644    
+positionGK    0.4055     0.5876   0.690  0.49015    
+positionMID   0.2472     0.4452   0.555  0.57865    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 180.92  on 157  degrees of freedom
+Residual deviance: 180.23  on 154  degrees of freedom
+AIC: 188.23
+
+Number of Fisher Scoring iterations: 4
+
+
+EXPONENTIATED COEFFICIENTS (ODDS RATIOS & 95% WALD CI)
+                   OR     2.5 %    97.5 %
+(Intercept) 0.2857143 0.1504219 0.5426913
+positionFWD 1.4000000 0.4943045 3.9651672
+positionGK  1.5000000 0.4741888 4.7449451
+positionMID 1.2804878 0.5350864 3.0642696
+
+========================================
+Load_5 
+========================================
+
+Call:
+glm(formula = injured ~ position, family = binomial, data = dat)
+
+Coefficients:
+            Estimate Std. Error z value Pr(>|z|)  
+(Intercept) -1.32176    0.56273  -2.349   0.0188 *
+positionFWD  0.36624    0.77045   0.475   0.6345  
+positionGK   0.91629    0.85635   1.070   0.2846  
+positionMID  0.04082    0.75645   0.054   0.9570  
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 79.807  on 69  degrees of freedom
+Residual deviance: 78.372  on 66  degrees of freedom
+AIC: 86.372
+
+Number of Fisher Scoring iterations: 4
+
+
+EXPONENTIATED COEFFICIENTS (ODDS RATIOS & 95% WALD CI)
+                   OR      2.5 %     97.5 %
+(Intercept) 0.2666667 0.08850567  0.8034639
+positionFWD 1.4423077 0.31860455  6.5292586
+positionGK  2.5000000 0.46667517 13.3926132
+positionMID 1.0416667 0.23650183  4.5879960
+
