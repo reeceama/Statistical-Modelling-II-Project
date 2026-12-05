@@ -1,0 +1,65 @@
+FULL POISSON MODEL
+
+Call:
+glm(formula = goals_scored ~ home_away * opponent_rank, family = poisson(link = "log"), 
+    data = matches)
+
+Coefficients:
+                            Estimate Std. Error z value Pr(>|z|)
+(Intercept)                 -0.65906    0.52508  -1.255    0.209
+home_awayHome                0.32386    0.66511   0.487    0.626
+opponent_rank                0.03822    0.03276   1.167    0.243
+home_awayHome:opponent_rank  0.02453    0.04069   0.603    0.547
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 64.844  on 45  degrees of freedom
+Residual deviance: 49.423  on 42  degrees of freedom
+AIC: 135.07
+
+Number of Fisher Scoring iterations: 5
+
+
+ADDITIVE POISSON MODEL
+
+Call:
+glm(formula = goals_scored ~ home_away + opponent_rank, family = poisson(link = "log"), 
+    data = matches)
+
+Coefficients:
+              Estimate Std. Error z value Pr(>|z|)   
+(Intercept)   -0.89880    0.37052  -2.426  0.01528 * 
+home_awayHome  0.69315    0.27386   2.531  0.01137 * 
+opponent_rank  0.05435    0.01939   2.802  0.00507 **
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 64.844  on 45  degrees of freedom
+Residual deviance: 49.785  on 43  degrees of freedom
+AIC: 133.43
+
+Number of Fisher Scoring iterations: 5
+
+
+NULL POISSON MODEL
+
+Call:
+glm(formula = goals_scored ~ 1, family = poisson(link = "log"), 
+    data = matches)
+
+Coefficients:
+            Estimate Std. Error z value Pr(>|z|)  
+(Intercept)   0.2657     0.1291   2.058   0.0396 *
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 64.844  on 45  degrees of freedom
+Residual deviance: 64.844  on 45  degrees of freedom
+AIC: 144.49
+
+Number of Fisher Scoring iterations: 5
+
