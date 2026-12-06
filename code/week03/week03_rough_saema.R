@@ -5,17 +5,16 @@
 # Save outputs to outputs/week03/ with your name in the file name.
 # ============================================================
 
-# 1. LOAD REQUIRED LIBRARIES
+
+source("code/setup.R")
+
+
+# 2. LOAD REQUIRED LIBRARIES
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 
-
-# 2. LOAD THE DATASETS
-
-players <- read.csv("data/league_players.csv")
-matches <- read.csv("data/ashford_matches.csv")
 
 # Create the output folder if it does not already exist.
 
@@ -26,79 +25,67 @@ dir.create("outputs/week03",
 
 # 3. PREPARE THE DATA
 
-players <- players %>%
-  mutate(
-    team = as.factor(team),
-    position = as.factor(position),
-    training_load = ordered(training_load, levels = 1:5)
-  )
-
 # Convert injury status safely to 0/1.
 # Supports numeric/logical values and common labels.
 # If the labels are different, the script stops rather than
 # silently calculating an incorrect injury rate.
 
-injury_values <- tolower(trimws(as.character(players$injured)))
+injury_values <- tolower(trimws(as.character(player_data$injured)))
 
-if (is.numeric(players$injured) || is.logical(players$injured)) {
-  players$injured_binary <- as.integer(players$injured)
+if (is.numeric(player_data$injured) || is.logical(player_data$injured)) {
+  player_data$injured_binary <- as.integer(player_data$injured)
 } else if (all(is.na(injury_values) |
                injury_values %in% c("0", "1", "true", "false",
-                                     "yes", "no"))) {
-  players$injured_binary <- dplyr::case_when(
+                                    "yes", "no"))) {
+  player_data$injured_binary <- dplyr::case_when(
     injury_values %in% c("1", "true", "yes") ~ 1L,
     injury_values %in% c("0", "false", "no") ~ 0L,
     TRUE ~ NA_integer_
   )
 } else {
-  stop("Unrecognised injured labels. Check with table(players$injured, useNA = 'ifany') before continuing.")
+  stop("Unrecognised injured labels. Check with table(player_data$injured, useNA = 'ifany') before continuing.")
 }
 
-if (any(!is.na(players$injured_binary) &
-        !players$injured_binary %in% c(0L, 1L))) {
+if (any(!is.na(player_data$injured_binary) &
+        !player_data$injured_binary %in% c(0L, 1L))) {
   stop("The injured variable must contain only 0/1 or TRUE/FALSE values.")
 }
-
-matches <- matches %>%
-  mutate(
-    home_away = factor(home_away, levels = c("Away", "Home"))
-  )
 
 
 # 4. EXPLORE THE DATA
 
 # Number of rows and columns
-dim(players)
-dim(matches)
+dim(player_data)
+dim(match_data)
 
 # Variable names
-names(players)
-names(matches)
+names(player_data)
+names(match_data)
 
 # First six rows
-head(players)
-head(matches)
+head(player_data)
+head(match_data)
 
 # Structure and variable types
-str(players)
-str(matches)
+str(player_data)
+str(match_data)
 
 # Summary statistics
-summary(players)
-summary(matches)
+summary(player_data)
+summary(match_data)
 
 
 # 5. CHECK FOR MISSING VALUES
 
-colSums(is.na(players))
-colSums(is.na(matches))
+colSums(is.na(player_data))
+colSums(is.na(match_data))
 
 
 # 6. GROUPING PLAYERS BY TEAM
 
 # Summarise player outcomes by team.
 
-team_summary <- players %>%
+team_summary <- player_data %>%
   group_by(team) %>%
   summarise(
     n_players = n(),
@@ -110,8 +97,10 @@ team_summary <- players %>%
   ) %>%
   arrange(desc(injury_rate))
 
+
 # Display team summary
 print(team_summary)
+
 
 # Save team summary
 write.csv(
@@ -136,6 +125,7 @@ p1 <- ggplot(
   )
 
 print(p1)
+
 
 # Save plot
 ggsave(
@@ -163,6 +153,7 @@ p2 <- ggplot(
 
 print(p2)
 
+
 # Save plot
 ggsave(
   "outputs/week03/saema_mean_minutes_by_team.png",
@@ -172,10 +163,11 @@ ggsave(
   dpi = 300
 )
 
+
 # 9. MINUTES PLAYED WITHIN EACH TEAM
 
 p3 <- ggplot(
-  players,
+  player_data,
   aes(x = team, y = minutes_played)
 ) +
   geom_boxplot() +
@@ -187,6 +179,7 @@ p3 <- ggplot(
   )
 
 print(p3)
+
 
 # Save plot
 ggsave(
@@ -203,10 +196,7 @@ ggsave(
 # Display team summary
 print(team_summary)
 
+
 # Check saved output files
 list.files("outputs/week03")
 
-
-# 11. LOAD PROJECT SETUP
-
-source("code/setup.R")

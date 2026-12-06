@@ -3,9 +3,8 @@
 # Keep everything; move good work into week02_final.R.
 # Save outputs to outputs/week02/ with your name in the file name.
 
+source("code/setup.R")
 
-players <- read.csv("data/league_players.csv")
-matches <- read.csv("data/ashford_matches.csv")
 
 # Create the output folder if it does not already exist.
 dir.create("outputs/week02", recursive = TRUE, showWarnings = FALSE)
@@ -15,216 +14,228 @@ dir.create("outputs/week02", recursive = TRUE, showWarnings = FALSE)
 
 
 # Number of rows and columns
-dim(players)
-dim(matches)
+dim(player_data)
+dim(match_data)
 
 
 # Variable names
-names(players)
-names(matches)
+names(player_data)
+names(match_data)
 
 
 # First six rows
-head(players)
-head(matches)
+head(player_data)
+head(match_data)
 
 
 # Structure and variable types
-str(players)
-str(matches)
+str(player_data)
+str(match_data)
 
 
 # Summary statistics
-summary(players)
-summary(matches)
-
-
+summary(player_data)
+summary(match_data)
 
 
 # 3. CHECK FOR MISSING VALUES
 
 
-colSums(is.na(players))
-colSums(is.na(matches))
-
-
+colSums(is.na(player_data))
+colSums(is.na(match_data))
 
 
 # 4. CLASSIFY CATEGORICAL VARIABLES
 
 
-players$team <- as.factor(players$team)
-players$position <- factor(
- players$position,
- levels = c("GK", "DEF", "MID", "FWD")
+player_data$team <- as.factor(player_data$team)
+
+player_data$position <- factor(
+  player_data$position,
+  levels = c("GK", "DEF", "MID", "FWD")
 )
 
-
-matches$home_away <- as.factor(matches$home_away)
+match_data$home_away <- as.factor(match_data$home_away)
 
 
 # Frequency of each playing position
-table(players$position)
+table(player_data$position)
 
 
 # Number of players per team
-table(players$team)
+table(player_data$team)
 
 
 # Number of injured and non-injured players
-table(players$injured)
+table(player_data$injured)
 
 
 # Proportion of players injured
-prop.table(table(players$injured))
-
-
+prop.table(table(player_data$injured))
 
 
 # 5. SUMMARY STATISTICS FOR NUMERICAL VARIABLES
 
 
 numerical_variables <- c(
- "age",
- "minutes_played",
- "training_load",
- "prev_injuries",
- "bmi"
+  "age",
+  "minutes_played",
+  "training_load",
+  "prev_injuries",
+  "bmi"
 )
 
 
 # Means
-sapply(players[numerical_variables], mean)
+sapply(player_data[numerical_variables], mean)
 
 
 # Medians
-sapply(players[numerical_variables], median)
+sapply(player_data[numerical_variables], median)
 
 
 # Standard deviations
-sapply(players[numerical_variables], sd)
+sapply(player_data[numerical_variables], sd)
 
 
 # Minimum and maximum
-sapply(players[numerical_variables], min)
-sapply(players[numerical_variables], max)
-
-
+sapply(player_data[numerical_variables], min)
+sapply(player_data[numerical_variables], max)
 
 
 # 6. HISTOGRAM: AGE
 
 
 hist(
- players$age,
- main = "Distribution of Player Age",
- xlab = "Age (years)",
- ylab = "Number of Players",
- col = "lightblue",
- border = "white"
+  player_data$age,
+  main = "Distribution of Player Age",
+  xlab = "Age (years)",
+  ylab = "Number of Players",
+  col = "lightblue",
+  border = "white"
 )
-dev.copy(png, "outputs/week02/saema_player_age_histogram.png",
-         width = 900, height = 600, res = 120)
+
+dev.copy(
+  png,
+  "outputs/week02/saema_player_age_histogram.png",
+  width = 900,
+  height = 600,
+  res = 120
+)
 dev.off()
-
-
 
 
 # 7. HISTOGRAM: MINUTES PLAYED
 
 
 hist(
- players$minutes_played,
- main = "Distribution of Minutes Played",
- xlab = "Minutes Played",
- ylab = "Number of Players",
- col = "lightgreen",
- border = "white"
+  player_data$minutes_played,
+  main = "Distribution of Minutes Played",
+  xlab = "Minutes Played",
+  ylab = "Number of Players",
+  col = "lightgreen",
+  border = "white"
 )
-dev.copy(png, "outputs/week02/saema_minutes_played_histogram.png",
-         width = 900, height = 600, res = 120)
+
+dev.copy(
+  png,
+  "outputs/week02/saema_minutes_played_histogram.png",
+  width = 900,
+  height = 600,
+  res = 120
+)
 dev.off()
-
-
 
 
 # 8. BOXPLOT: MINUTES PLAYED BY POSITION
 
 
 boxplot(
- minutes_played ~ position,
- data = players,
- main = "Minutes Played by Position",
- xlab = "Playing Position",
- ylab = "Minutes Played",
- col = "lightblue"
+  minutes_played ~ position,
+  data = player_data,
+  main = "Minutes Played by Position",
+  xlab = "Playing Position",
+  ylab = "Minutes Played",
+  col = "lightblue"
 )
-dev.copy(png, "outputs/week02/saema_minutes_by_position_boxplot.png",
-         width = 900, height = 600, res = 120)
+
+dev.copy(
+  png,
+  "outputs/week02/saema_minutes_by_position_boxplot.png",
+  width = 900,
+  height = 600,
+  res = 120
+)
 dev.off()
-
-
 
 
 # 9. SCATTERPLOT: AGE AND MINUTES PLAYED
 
 
 plot(
- players$age,
- players$minutes_played,
- main = "Age vs Minutes Played",
- xlab = "Age (years)",
- ylab = "Minutes Played",
- pch = 19,
- col = "steelblue"
+  player_data$age,
+  player_data$minutes_played,
+  main = "Age vs Minutes Played",
+  xlab = "Age (years)",
+  ylab = "Minutes Played",
+  pch = 19,
+  col = "steelblue"
 )
 
 
 # Add a linear trend line
 abline(
-  lm(minutes_played ~ age, data = players),
- col = "red",
- lwd = 2
+  lm(minutes_played ~ age, data = player_data),
+  col = "red",
+  lwd = 2
 )
-dev.copy(png, "outputs/week02/saema_age_vs_minutes_scatterplot.png",
-         width = 900, height = 600, res = 120)
+
+dev.copy(
+  png,
+  "outputs/week02/saema_age_vs_minutes_scatterplot.png",
+  width = 900,
+  height = 600,
+  res = 120
+)
 dev.off()
-
-
 
 
 # 10. EXPLORE THE MATCH DATA
 
 
 # Summary of match variables
-summary(matches)
+summary(match_data)
 
 
 # Number of home and away matches
-table(matches$home_away)
+table(match_data$home_away)
 
 
 # Average goals scored and conceded at home and away
 aggregate(
   cbind(goals_scored, goals_conceded) ~ home_away,
- data = matches,
- FUN = mean
+  data = match_data,
+  FUN = mean
 )
 
 
 # Histogram of goals scored
 hist(
- matches$goals_scored,
- main = "Goals Scored by Ashford United",
- xlab = "Goals Scored",
- ylab = "Number of Matches",
- col = "lightblue"
+  match_data$goals_scored,
+  main = "Goals Scored by Ashford United",
+  xlab = "Goals Scored",
+  ylab = "Number of Matches",
+  col = "lightblue"
 )
-dev.copy(png, "outputs/week02/saema_goals_scored_histogram.png",
-         width = 900, height = 600, res = 120)
+
+dev.copy(
+  png,
+  "outputs/week02/saema_goals_scored_histogram.png",
+  width = 900,
+  height = 600,
+  res = 120
+)
 dev.off()
-
-
 
 
 # 11. NORMAL LINEAR REGRESSION
@@ -236,16 +247,14 @@ dev.off()
 
 
 model <- lm(
- minutes_played ~ age + training_load +
- prev_injuries + position,
- data = players
+  minutes_played ~ age + training_load +
+    prev_injuries + position,
+  data = player_data
 )
 
 
 # Full regression results
 summary(model)
-
-
 
 
 # 12. CONFIDENCE INTERVALS FOR COEFFICIENTS
@@ -254,16 +263,20 @@ summary(model)
 confint(model)
 
 
-
-
 # 13. DIAGNOSTIC PLOTS
 
 
 # Check linear regression assumptions
 par(mfrow = c(2, 2))
 plot(model)
-dev.copy(png, "outputs/week02/saema_regression_diagnostic_plots.png",
-         width = 900, height = 600, res = 120)
+
+dev.copy(
+  png,
+  "outputs/week02/saema_regression_diagnostic_plots.png",
+  width = 900,
+  height = 600,
+  res = 120
+)
 dev.off()
 
 
@@ -273,4 +286,4 @@ par(mfrow = c(1, 1))
 
 
 
-source("code/setup.R")
+
