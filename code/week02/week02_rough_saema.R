@@ -3,6 +3,7 @@
 # Keep everything; move good work into week02_final.R.
 # Save outputs to outputs/week02/ with your name in the file name.
 
+source("code/setup.R")
 
 players <- read.csv("data/league_players.csv")
 matches <- read.csv("data/ashford_matches.csv")
@@ -273,4 +274,3 @@ par(mfrow = c(1, 1))
 
 
 
-source("code/setup.R")
