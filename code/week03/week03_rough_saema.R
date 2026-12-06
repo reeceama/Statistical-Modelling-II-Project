@@ -5,6 +5,9 @@
 # Save outputs to outputs/week03/ with your name in the file name.
 # ============================================================
 
+
+source("code/setup.R")
+
 # 1. LOAD REQUIRED LIBRARIES
 
 library(ggplot2)
@@ -207,6 +210,4 @@ print(team_summary)
 list.files("outputs/week03")
 
 
-# 11. LOAD PROJECT SETUP
 
-source("code/setup.R")
