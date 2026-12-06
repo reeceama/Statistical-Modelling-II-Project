@@ -3,6 +3,9 @@
 # Keep everything; move good work into week06_final.R.
 # Save outputs to outputs/week06/ with your name in the file name.
 
+
+source("code/setup.R")
+
 library(ggplot2)
 library(dplyr)
 library(tidyr)
@@ -125,6 +128,5 @@ sink()
 # AIC, model hierarchy and subject context together; do not select terms from
 # p-values alone.
 
-# Source the shared project setup script.
-source("code/setup.R")
+
 
