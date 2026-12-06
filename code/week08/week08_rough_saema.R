@@ -1,69 +1,109 @@
-# Week 08 — Contingency tables I
+# ============================================================
+# WEEK 08 — Contingency tables I
 # Rough exploratory work: Saema
 # Keep everything; move good work into week08_final.R.
 # Save outputs to outputs/week08/ with your name in the file name.
+# ============================================================
 
+
+# 1. LOAD SETUP
 
 source("code/setup.R")
+
+
+# 2. LOAD REQUIRED LIBRARIES
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 
-# Run this script with the project root as the working directory.
-# The project root should contain the data/, code/, and outputs/ folders.
 
-# Create the Week 08 output folder if it does not already exist.
-dir.create("outputs/week08", recursive = TRUE, showWarnings = FALSE)
+# 3. CREATE OUTPUT FOLDER
 
-players <- read.csv("data/league_players.csv")
-matches <- read.csv("data/ashford_matches.csv")
+dir.create(
+  "outputs/week08",
+  recursive = TRUE,
+  showWarnings = FALSE
+)
 
-players <- players %>%
-  mutate(
-    team = factor(team),
-    position = factor(position),
-    training_load = ordered(training_load, levels = 1:5),
-    injured = as.integer(injured)
-  )
 
-matches <- matches %>%
-  mutate(home_away = factor(home_away, levels = c("Away", "Home")))
+# 4. MATCH RESULTS AND HOME/AWAY ASSOCIATION
 
-# WEEK 08 — Section 3: Match results and home/away association
 # Aim: derive win/draw/loss and test home_away x result.
 
-matches <- matches %>%
+# Create a result variable using match scores.
+
+match_data <- match_data %>%
   mutate(
     result = case_when(
       goals_scored > goals_conceded ~ "Win",
       goals_scored == goals_conceded ~ "Draw",
       goals_scored < goals_conceded ~ "Loss"
     ),
-    result = factor(result, levels = c("Loss", "Draw", "Win"))
+    result = factor(
+      result,
+      levels = c("Loss", "Draw", "Win")
+    )
   )
 
-# Contingency table: counts.
-result_table <- table(matches$home_away, matches$result)
+
+# 5. CONTINGENCY TABLE: COUNTS
+
+result_table <- table(
+  match_data$home_away,
+  match_data$result
+)
+
 print(result_table)
 
-# Row proportions: within each venue, proportions of losses, draws and wins.
-result_row_props <- prop.table(result_table, margin = 1)
+
+# 6. ROW PROPORTIONS
+
+# Within each venue, proportions of losses, draws and wins.
+
+result_row_props <- prop.table(
+  result_table,
+  margin = 1
+)
+
 print(result_row_props)
 
-# Chi-squared test, expected counts, and standardized residuals.
-chi_result <- chisq.test(result_table, correct = FALSE)
+
+# 7. CHI-SQUARED TEST
+
+# Expected counts and standardised residuals.
+
+chi_result <- chisq.test(
+  result_table,
+  correct = FALSE
+)
+
 print(chi_result)
+
 print(chi_result$expected)
+
 print(chi_result$stdres)
 
-# If expected counts are too small, report Fisher's exact test as an
-# alternative for this 2 x 3 table.
+
+# 8. FISHER'S EXACT TEST
+
+# If expected counts are too small, report Fisher's exact
+# test as an alternative for this 2 x 3 table.
+
 fisher_result <- fisher.test(result_table)
+
 print(fisher_result)
 
-# Stacked proportional bar chart.
-result_plot <- ggplot(matches, aes(x = home_away, fill = result)) +
+
+# 9. STACKED PROPORTIONAL BAR CHART
+
+result_plot <- ggplot(
+  match_data,
+  aes(
+    x = home_away,
+    fill = result
+  )
+) +
   geom_bar(position = "fill") +
   labs(
     title = "Match result proportions by venue",
@@ -72,9 +112,14 @@ result_plot <- ggplot(matches, aes(x = home_away, fill = result)) +
     fill = "Result"
   )
 
+
+# Display plot
+
 print(result_plot)
 
-# Save plot to the Week 08 output folder.
+
+# 10. SAVE PLOT
+
 ggsave(
   filename = "outputs/week08/saema_match_result_proportions_by_venue.png",
   plot = result_plot,
@@ -83,12 +128,20 @@ ggsave(
   dpi = 300
 )
 
-# Save contingency tables and expected counts for the group to review.
+
+# 11. SAVE CONTINGENCY TABLES AND EXPECTED COUNTS
+
+
+# Save observed counts.
+
 write.csv(
   as.data.frame.matrix(result_table),
   "outputs/week08/saema_match_result_counts_table.csv",
   row.names = TRUE
 )
+
+
+# Save row proportions.
 
 write.csv(
   as.data.frame.matrix(result_row_props),
@@ -96,11 +149,17 @@ write.csv(
   row.names = TRUE
 )
 
+
+# Save expected counts.
+
 write.csv(
   as.data.frame.matrix(chi_result$expected),
   "outputs/week08/saema_match_result_expected_counts.csv",
   row.names = TRUE
 )
+
+
+# Save standardised residuals.
 
 write.csv(
   as.data.frame.matrix(chi_result$stdres),
@@ -108,24 +167,40 @@ write.csv(
   row.names = TRUE
 )
 
-# Save hypothesis test summaries as a text file.
-sink("outputs/week08/saema_match_result_hypothesis_tests.txt")
+
+# 12. SAVE HYPOTHESIS TEST SUMMARIES AS A TEXT FILE
+
+sink(
+  "outputs/week08/saema_match_result_hypothesis_tests.txt"
+)
+
 cat("CONTINGENCY TABLE: OBSERVED COUNTS\n")
 print(result_table)
+
 cat("\nCONTINGENCY TABLE: ROW PROPORTIONS\n")
 print(result_row_props)
+
 cat("\nPEARSON'S CHI-SQUARED TEST\n")
 print(chi_result)
+
 cat("\nEXPECTED COUNTS\n")
 print(chi_result$expected)
+
 cat("\nSTANDARDIZED RESIDUALS\n")
 print(chi_result$stdres)
+
 cat("\nFISHER'S EXACT TEST (2 x 3)\n")
 print(fisher_result)
+
 sink()
 
-# Report point:
-# Describe the home and away result proportions, state the test statistic,
-# degrees of freedom and p-value, and comment on expected counts. There are
-# only 46 matches, so interpret the test with appropriate caution.
+
+# 13. REPORT POINT
+
+# Describe the home and away result proportions.
+# State the test statistic, degrees of freedom and p-value.
+# Comment on expected counts.
+#
+# There are only 46 matches, so interpret the test
+# with appropriate caution.
 
