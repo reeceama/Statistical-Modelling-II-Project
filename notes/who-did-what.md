@@ -36,7 +36,7 @@ Running record of each member's contributions, updated weekly.
 | Member  | Contribution |
 |---------|--------------|
 | Reece   | Investigated the unusual observations. Looked at Ashford's 8-0 result and assessed how much it affected the mean and variance of goals scored. Following this, I found the most influential players in the minutes played model and injury model using Cook's distance. (15 Nov) |
-| Sabrina | |
+| Sabrina | Conducted sensitivity analysis by refitting the linear and logistic regression models without influential observations. Compared coefficients, odds ratios, confidence intervals and statistical significance. Found that the linear model was relatively robust, while the logistic model was sensitive to changes in effect magnitude.
 | Saema   | Checked the diagnostics of the final linear regression model for minutes played, assessing model assumptions and fit. 
 | Sufia   | I checked the injury model's fit. It's reasonable, but slightly underestimates risk at the extremes. |
 | Summer  | Investigated leverage and Cook's distance for the group's Week 2 linear regression model and a provisional Week 4 logistic regression model. Identified 28 observations exceeding the Cook's distance screening threshold in the linear model and 51 in the logistic model. Compared the five most influential observations in each model and found no overlap. Generated diagnostic plots and CSV tables. Logistic regression results will be reviewed once the group's final Week 4 model is agreed. (17 Nov) |
