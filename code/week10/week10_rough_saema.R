@@ -15,20 +15,6 @@ library(tidyr)
 # Create the Week 10 output folder if it does not already exist.
 dir.create("outputs/week10", recursive = TRUE, showWarnings = FALSE)
 
-players <- read.csv("data/league_players.csv")
-matches <- read.csv("data/ashford_matches.csv")
-
-players <- players %>%
-  mutate(
-    team = factor(team),
-    position = factor(position),
-    training_load = ordered(training_load, levels = 1:5),
-    injured = as.integer(injured)
-  )
-
-matches <- matches %>%
-  mutate(home_away = factor(home_away, levels = c("Away", "Home")))
-
 # WEEK 10 — Section 5: Check for excess zeros in count outcomes
 # Aim: compare observed zero counts with the number expected under Poisson models.
 
@@ -36,6 +22,7 @@ check_zeros <- function(response_name, data) {
   model_formula <- as.formula(
     paste(response_name, "~ home_away + opponent_rank")
   )
+
   model <- glm(
     model_formula,
     family = poisson(link = "log"),
@@ -56,9 +43,10 @@ check_zeros <- function(response_name, data) {
 }
 
 zero_summary <- bind_rows(
-  check_zeros("goals_scored", matches),
-  check_zeros("goals_conceded", matches)
+  check_zeros("goals_scored", match_data),
+  check_zeros("goals_conceded", match_data)
 )
+
 print(zero_summary)
 
 # Save zero-inflation diagnostic summary table for the group to review.
@@ -73,7 +61,12 @@ plot_count_comparison <- function(response_name, data) {
   model_formula <- as.formula(
     paste(response_name, "~ home_away + opponent_rank")
   )
-  model <- glm(model_formula, family = poisson, data = data)
+
+  model <- glm(
+    model_formula,
+    family = poisson,
+    data = data
+  )
 
   observed_values <- data[[response_name]]
   max_value <- max(observed_values, na.rm = TRUE)
@@ -84,6 +77,7 @@ plot_count_comparison <- function(response_name, data) {
     function(k) sum(observed_values == k, na.rm = TRUE),
     numeric(1)
   )
+
   expected_frequency <- vapply(
     count_values,
     function(k) sum(dpois(k, lambda = fitted(model))),
@@ -102,7 +96,11 @@ plot_count_comparison <- function(response_name, data) {
       values_to = "frequency"
     )
 
-  ggplot(plot_data, aes(x = goals, y = frequency, fill = frequency_type)) +
+  ggplot(plot_data, aes(
+    x = goals,
+    y = frequency,
+    fill = frequency_type
+  )) +
     geom_col(position = "dodge") +
     labs(
       title = paste("Observed and Poisson-expected counts:", response_name),
@@ -112,8 +110,8 @@ plot_count_comparison <- function(response_name, data) {
     )
 }
 
-plot_goals_scored <- plot_count_comparison("goals_scored", matches)
-plot_goals_conceded <- plot_count_comparison("goals_conceded", matches)
+plot_goals_scored <- plot_count_comparison("goals_scored", match_data)
+plot_goals_conceded <- plot_count_comparison("goals_conceded", match_data)
 
 print(plot_goals_scored)
 print(plot_goals_conceded)
@@ -137,18 +135,27 @@ ggsave(
 
 # Save diagnostic summary and Poisson model summaries as a text file.
 sink("outputs/week10/saema_poisson_excess_zeros_diagnostics.txt")
+
 cat("EXCESS ZEROS DIAGNOSTIC SUMMARY\n")
 print(zero_summary)
+
 cat("\nPOISSON MODEL: GOALS SCORED\n")
-print(summary(glm(goals_scored ~ home_away + opponent_rank, family = poisson(link = "log"), data = matches)))
+print(summary(glm(
+  goals_scored ~ home_away + opponent_rank,
+  family = poisson(link = "log"),
+  data = match_data
+)))
+
 cat("\nPOISSON MODEL: GOALS CONCEDED\n")
-print(summary(glm(goals_conceded ~ home_away + opponent_rank, family = poisson(link = "log"), data = matches)))
+print(summary(glm(
+  goals_conceded ~ home_away + opponent_rank,
+  family = poisson(link = "log"),
+  data = match_data
+)))
+
 sink()
 
 # Report point:
 # If observed zeros substantially exceed the Poisson expectation, this may
 # indicate excess zeros, but it is only a diagnostic comparison—not a formal
 # test. The dataset contains 46 matches, so conclusions should be cautious.
-
-
-
