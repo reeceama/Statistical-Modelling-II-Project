@@ -3,6 +3,8 @@
 # Keep everything; move good work into week09_final.R.
 # Save outputs to outputs/week09/ with your name in the file name.
 
+source("code/setup.R")
+
 library(ggplot2)
 library(dplyr)
 library(tidyr)
@@ -141,5 +143,5 @@ sink()
 # confidence intervals. A subgroup with no injuries or no non-injuries can
 # produce unstable/infinite ordinary logistic estimates.
 
-source("code/setup.R")
+
 
