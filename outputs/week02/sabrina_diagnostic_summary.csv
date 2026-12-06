@@ -1,0 +1,16 @@
+"Statistic","Value"
+"Number of observations",620
+"Number of estimated coefficients",5
+"Leverage threshold",0.0161290322580645
+"Cooks distance threshold",0.00645161290322581
+"High leverage observations",62
+"High Cooks distance observations",28
+"Observations flagged by either measure",83
+"Absolute standardised residual above 2",25
+"Absolute standardised residual above 3",0
+"Maximum leverage",0.0255619217461303
+"Maximum Cooks distance",0.0277224422096348
+"Residual SD: GK",522.198740738993
+"Residual SD: DEF",577.311088545563
+"Residual SD: FWD",618.183984992436
+"Residual SD: MID",643.13185855834
