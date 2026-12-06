@@ -3,6 +3,8 @@
 # Keep everything; move good work into week04_final.R.
 # Save outputs to outputs/week04/ with your name in the file name.
 
+source("code/setup.R")
+
 library(ggplot2)
 library(dplyr)
 library(tidyr)
@@ -148,4 +150,4 @@ ggsave(
 # Describe how fitted risk changes with training load and whether the pattern
 # differs by position. These are model-based predictions, not raw injury rates.
 
-source("code/setup.R")
+
