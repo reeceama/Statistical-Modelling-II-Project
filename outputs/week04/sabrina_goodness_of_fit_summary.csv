@@ -1,0 +1,18 @@
+"statistic","value"
+"Number of players",620
+"Null deviance",594.713749676876
+"Residual deviance",539.26983328259
+"Residual degrees of freedom",616
+"Residual deviance / df",0.875438041043166
+"Deviance reduction",55.4439163942856
+"Likelihood ratio test df",3
+"Likelihood ratio test p-value",5.52083654017471e-12
+"AIC",547.26983328259
+"Observed injuries",115
+"Expected injuries",115
+"Number of risk groups",10
+"Hosmer-Lemeshow statistic",15.3916590189082
+"Hosmer-Lemeshow df",8
+"Hosmer-Lemeshow p-value",0.051962628041347
+"Expected counts below 5",2
+"Maximum absolute standardised group difference",2.66344028868969
