@@ -3,6 +3,9 @@
 # Keep everything; move good work into week08_final.R.
 # Save outputs to outputs/week08/ with your name in the file name.
 
+
+source("code/setup.R")
+
 library(ggplot2)
 library(dplyr)
 library(tidyr)
@@ -126,4 +129,3 @@ sink()
 # degrees of freedom and p-value, and comment on expected counts. There are
 # only 46 matches, so interpret the test with appropriate caution.
 
-source("code/setup.R")
