@@ -16,7 +16,7 @@ Running record of each member's contributions, updated weekly.
 | Member  | Contribution |
 |---------|--------------|
 | Reece   | Refitted my week 2 model as a normal GLM and showed it gives the same results as the linear model, explained what the deviance and dispersion mean, and checked whether a normal distribution suits minutes played using a histogram. (8 Nov) |
-| Sabrina | |
+| Sabrina | Justified the use of a binomial GLM and canonical logit link for the binary injury response. Investigated injury rates across training load, previous injuries, playing position and age, including 95% confidence intervals. Fitted an illustrative logistic regression model and found that higher training load was significantly associated with increased odds of injury.
 | Saema   | Grouped players by team and compared injury rates and minutes played using summary statistics, bar charts and boxplots. Considered why player outcomes may be clustered within teams.
 | Sufia   | I showed players are grouped within 24 teams, but the team effect is weak, so they can be treated as independent for now.
 | Summer  | Completed the variable classification task for both player and match datasets. Identified possible response and explanatory variables and classified them as continuous, binary, count, nominal or ordinal. Explained the suitability of Gaussian, binomial and Poisson GLMs for different response types and created two CSV tables containing the variable classifications. (8 Nov)
