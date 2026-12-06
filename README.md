@@ -11,7 +11,7 @@ MTH6134 Statistical Modelling II group project: Reece, Sabrina, Saema, Sufia, Su
 - `outputs/weekXX/`: plots as `.png` and tables as `.csv`, with your name in the file name (e.g. `name_age_hist.png`)
 - `notes/who-did-what.md`: your contributions, updated every week
 - `notes/decision-notes.md`: modelling choices (what, when, why, alternatives)
-- `reports/`: group report and individual reports
+- `reports/`: group report only. Individual reports must not be shared with the group or put in this repo.
 
 ## First-time setup
 
