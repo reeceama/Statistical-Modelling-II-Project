@@ -3,6 +3,9 @@
 # Keep everything; move good work into week05_final.R.
 # Save outputs to outputs/week05/ with your name in the file name.
 
+
+source("code/setup.R")
+
 library(ggplot2)
 library(dplyr)
 library(tidyr)
@@ -125,6 +128,6 @@ write.csv(
 # observations with unusually large residuals. Explain what the plots show;
 # do not claim assumptions hold automatically.
 
-source("code/setup.R")
+
 
 
