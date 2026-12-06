@@ -3,6 +3,8 @@
 # Keep everything; move good work into week11_final.R.
 # Save outputs to outputs/week11/ with your name in the file name.
 
+source("code/setup.R")
+
 library(ggplot2)
 library(dplyr)
 library(tidyr)
@@ -114,5 +116,5 @@ sink()
 # with the ordinary logistic model and discuss whether conclusions change.
 
 
-source("code/setup.R")
+
 
