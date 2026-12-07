@@ -1,0 +1,3 @@
+"model","observations","AIC","BIC","log_likelihood","singular","delta_AIC"
+"Random intercept",620,9707.9691640367,9738.97720038297,-4846.98458201835,FALSE,0
+"Random intercept and slope",620,9711.81793891225,9751.6854142146,-4846.90896945612,TRUE,3.84877487555059

@@ -86,7 +86,7 @@ Running record of each member's contributions, updated weekly.
 | Member  | Contribution |
 |---------|--------------|
 | Reece   | |
-| Sabrina | |
+| Sabrina | Fitted a random slope model to investigate whether the association between training load and minutes played varies across teams. Compared it with the random intercept model using AIC, BIC, a likelihood ratio test and singularity checks. Visualised team-specific slopes and justified retaining the simpler random intercept model.
 | Saema   | Fitted a logistic mixed-effects model with a random team intercept to investigate variation in player injury risk between teams. Compared it with an ordinary logistic regression model.
 | Sufia   | I added a random team effect to the injury model and compared it with fixed team effects. The team variance was 0, so the conclusions don't change. |
 | Summer  | Fitted a linear mixed-effects model for minutes played, including training load and playing position as fixed effects and team as a random intercept, using data from 620 players across 24 teams. Estimated a between-team variance of 6,373.21 and an intraclass correlation of 1.76%, indicating relatively small team-level variation. Compared the model with ordinary linear regression and found very similar AIC values (9707.97 versus 9707.76), suggesting little improvement from adding a random team intercept. Saved model comparison and variance/ICC tables as CSV files. (2 Dec)|
