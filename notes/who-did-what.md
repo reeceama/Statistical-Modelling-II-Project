@@ -76,7 +76,7 @@ Running record of each member's contributions, updated weekly.
 | Member  | Contribution |
 |---------|--------------|
 | Reece   | |
-| Sabrina | |
+| Sabrina | Investigated a squared-response transformation of minutes played and compared it with the Week 2 linear regression model using residual diagnostics and 10-fold cross-validation. Found that the transformation worsened residual normality without meaningfully improving predictive accuracy, supporting retention of the original linear model.
 | Saema   | investigated whether the count outcomes showed an excess number of zeros.
 | Sufia   | I compared negative binomial and Poisson models for goals. There's no overdispersion, so Poisson is kept (lower AIC). |
 | Summer  | Investigated whether playing time improves a logistic regression model of injury status. Compared a baseline model containing age, training load and previous injuries with a model additionally including minutes played. The extended model did not significantly improve fit (likelihood-ratio test p = 0.5853), and the baseline model had a lower AIC (547.27 versus 548.97). The estimated odds ratio per additional 1,000 minutes was 1.091 (95% CI: 0.799–1.489). Saved model comparison and odds-ratio results as CSV files. Analysis remains provisional pending confirmation of the group's agreed logistic model. (1 Dec) |
