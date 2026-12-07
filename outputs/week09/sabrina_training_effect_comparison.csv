@@ -1,0 +1,5 @@
+"model","coefficient","odds_ratio"
+"Unadjusted logistic",0.351318114912924,1.42093927599641
+"Unadjusted log-linear",0.351318114912358,1.4209392759956
+"Adjusted logistic (Week 4)",0.320054357296972,1.37720262331336
+"Adjusted log-linear",0.320054357296972,1.37720262331336

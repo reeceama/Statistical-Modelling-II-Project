@@ -66,7 +66,7 @@ Running record of each member's contributions, updated weekly.
 | Member  | Contribution |
 |---------|--------------|
 | Reece   | |
-| Sabrina | |
+| Sabrina | Investigated the relationship between Poisson log-linear modelling and the Week 4 logistic regression model. Constructed grouped injury counts using age, training load and previous injuries, and demonstrated numerical equivalence between the models through coefficient estimates, odds ratios and fitted probabilities. Compared marginal and adjusted training load associations and produced a fitted probability comparison plot.
 | Saema   | Calculated and interpreted conditional odds ratios for the relationship between playing position and injury at different training load levels.
 | Sufia   | I looked at match results by venue and opponent strength using a three way table and log linear models. Home/away matters most (65% wins at home vs 30% away); opponent strength adds little. |
 | Summer  | Created a three-way contingency table of playing position, training-load band and injury status for 620 players. Fitted independence, two-way association and saturated log-linear models. Compared model fit using residual deviances and likelihood-ratio tests. The two-way model showed no significant lack of fit (p = 0.548), while the independence model showed evidence of poor fit (p = 0.009). Checked fitted counts and noted that three were below five. Saved the contingency table, model comparison and observed-versus-fitted counts as CSV files. Training-load bands remain subject to group agreement. (23 Nov)|
