@@ -56,7 +56,7 @@ Running record of each member's contributions, updated weekly.
 | Member  | Contribution |
 |---------|--------------|
 | Reece   | |
-| Sabrina | |
+| Sabrina | Investigated the association between training load and injury status using contingency tables, Pearson chi-squared and Cochran–Armitage trend tests. Checked expected frequencies and validated the chi-squared result using Monte Carlo simulation. Calculated Cramer's V, examined adjusted standardised residuals and produced an injury proportion plot with confidence intervals. Found a statistically significant positive trend, although the overall association was relatively weak.
 | Saema   | Created win, draw and loss categories and investigated whether match outcomes were associated with home/away status. 
 | Sufia   | I tested whether injury rates differ between teams using a chi squared test and a simulated p value. They don't (p = 0.31); only Grantwick FC stands out. |
 | Summer  | Investigated the association between previous injuries and current injury status using contingency tables and injury proportions for 620 players. Performed a Pearson chi-squared test (χ² = 35.258, p < 0.001) and a trend test (χ² = 35.086, p < 0.001), finding strong evidence of an increasing injury rate with previous injury count. Checked expected frequencies and standardised residuals, and used a Monte Carlo simulation to confirm the association due to one small expected count. Saved the contingency table, expected counts, standardised residuals and test results as CSV files. (19 Nov)|

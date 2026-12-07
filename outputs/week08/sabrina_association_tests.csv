@@ -1,0 +1,4 @@
+"test","statistic","degrees_of_freedom","p_value","cramers_v"
+"Pearson chi-squared test",14.0372163868073,4,0.00717721877249894,0.150468174680311
+"Cochran-Armitage trend test",11.3891609511169,1,0.000738738907229338,NA
+"Monte Carlo chi-squared test",14.0372163868073,NA,0.00726992730072699,NA
