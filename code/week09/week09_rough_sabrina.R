@@ -326,7 +326,7 @@ coefficient_comparison$absolute_difference <-
 print(coefficient_comparison, digits = 6)
 
 # Small numerical differences may occur because
-# the models use different fitting algorithms.
+# the models use different numerical fitting procedures.
 
 max_coefficient_difference <- max(
   coefficient_comparison$absolute_difference
@@ -524,20 +524,8 @@ write.csv(
 )
 
 write.csv(
-  probability_comparison,
-  "outputs/week09/sabrina_probability_comparison.csv",
-  row.names = FALSE
-)
-
-write.csv(
   training_effect_comparison,
   "outputs/week09/sabrina_training_effect_comparison.csv",
-  row.names = FALSE
-)
-
-write.csv(
-  equivalence_summary,
-  "outputs/week09/sabrina_equivalence_summary.csv",
   row.names = FALSE
 )
 
@@ -611,6 +599,8 @@ cat("\nModel equivalence summary:\n")
 print(equivalence_summary, digits = 6)
 
 cat("\nAll Week 9 outputs have been saved.\n")
+
+
 # ----- 16. Interpretation of results -----
 
 # The analysis included 620 players grouped into
