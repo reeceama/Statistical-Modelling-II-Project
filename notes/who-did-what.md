@@ -55,7 +55,7 @@ Running record of each member's contributions, updated weekly.
 
 | Member  | Contribution |
 |---------|--------------|
-| Reece   | |
+| Reece   | Tested whether injury depends on position with a chi-squared test (p = 0.22) and residuals, and confirmed position doesn't improve the week 4 injury model (p = 0.43). (3 Dec) |
 | Sabrina | Investigated the association between training load and injury status using contingency tables, Pearson chi-squared and Cochran–Armitage trend tests. Checked expected frequencies and validated the chi-squared result using Monte Carlo simulation. Calculated Cramer's V, examined adjusted standardised residuals and produced an injury proportion plot with confidence intervals. Found a statistically significant positive trend, although the overall association was relatively weak.
 | Saema   | Created win, draw and loss categories and investigated whether match outcomes were associated with home/away status. 
 | Sufia   | I tested whether injury rates differ between teams using a chi squared test and a simulated p value. They don't (p = 0.31); only Grantwick FC stands out. |
@@ -65,7 +65,7 @@ Running record of each member's contributions, updated weekly.
 
 | Member  | Contribution |
 |---------|--------------|
-| Reece   | |
+| Reece   | Selected a log-linear model for position, training load band and injury using deviance tests, removing the position and injury association (p = 0.41). (7 Dec) |
 | Sabrina | Investigated the relationship between Poisson log-linear modelling and the Week 4 logistic regression model. Constructed grouped injury counts using age, training load and previous injuries, and demonstrated numerical equivalence between the models through coefficient estimates, odds ratios and fitted probabilities. Compared marginal and adjusted training load associations and produced a fitted probability comparison plot.
 | Saema   | Calculated and interpreted conditional odds ratios for the relationship between playing position and injury at different training load levels.
 | Sufia   | I looked at match results by venue and opponent strength using a three way table and log linear models. Home/away matters most (65% wins at home vs 30% away); opponent strength adds little. |

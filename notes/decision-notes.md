@@ -39,11 +39,13 @@ Record each analytical decision: what we decided, when, why, and what alternativ
 
 | Who and when | Decided | Why | Alternatives |
 |--------------|---------|-----|--------------|
+| Reece, 3 Dec | I kept position out of the injury model. | No evidence injury depends on position (p = 0.22), and adding it to the week 4 model doesn't help (p = 0.43). | Including position, as goalkeepers have the highest injury rate (27%). |
 
 ## Week 09 — Contingency tables II
 
 | Who and when | Decided | Why | Alternatives |
 |--------------|---------|-----|--------------|
+| Reece, 7 Dec | I kept the borderline position and training load association (p = 0.09) in the log-linear model. | Injury is the response, so the model keeps the full position by training load table. | Dropping it to get a simpler model. |
 
 ## Week 10 — Specialised models
 
