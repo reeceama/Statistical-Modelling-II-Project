@@ -46,7 +46,7 @@ Running record of each member's contributions, updated weekly.
 | Member  | Contribution |
 |---------|--------------|
 | Reece   | Fitted the same Poisson model for goals conceded and interpreted it using rate ratios with 95% CIs. Also checked the fit and dispersion, and as goals conceded were underdispersed, I compared the results with a quasi-Poisson model. (28 Nov) |
-| Sabrina | |
+| Sabrina | Fitted a Poisson regression model with a log link to investigate the relationship between goals scored, match location and opponent rank. Interpreted expected count ratios, confidence intervals and statistical significance. Produced a coefficient summary table and fitted-value plot, finding evidence of a home advantage and higher expected goal counts against lower-ranked opponents.
 | Saema   | Poisson regression to investigate how Ashford United’s goals scored relate to match location (home or away) and opponent league ranking. Exploratory analysis of goal counts, interpretation of model coefficients, and checks for overdispersion and model fit.(29th Oct)
 | Sufia   | I interpreted the goals model using rate ratios with 95% CIs. Ashford score about twice as many goals at home (RR 2.00), and about 5.6% more for each place lower the opponent ranks. |
 | Summer  |Investigated goodness of fit and overdispersion for a Poisson regression model of goals scored. Calculated the residual deviance (49.78), deviance-to-degrees-of-freedom ratio (1.16) and Pearson dispersion ratio (0.99). Fitted a quasi-Poisson model and compared coefficient estimates and standard errors, finding little evidence of substantial overdispersion. Saved diagnostic and model comparison tables. Analysis is provisional pending agreement on the group's Week 6 model. (19 Nov) |
