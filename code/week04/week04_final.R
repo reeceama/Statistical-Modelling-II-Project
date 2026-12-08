@@ -50,6 +50,35 @@ null_logit <- glm(injured ~ 1, data = player_data, family = binomial)
 anova(null_logit, full_logit, test = "Chisq")
 
 
+# ---- Summer: 2. model selection ----
+
+# Likelihood ratio tests for removing each variable from the full model.
+# BMI (p = 0.58) and position (p = 0.45) can be removed, and age, training load and previous injuries can't.
+drop1(full_logit, test = "Chisq")
+
+# Removing position, then BMI.
+model_no_position <- update(full_logit, . ~ . - position)
+model_no_position_bmi <- update(model_no_position, . ~ . - bmi)
+
+# AIC falls from 552.2 (full) to 548.9 (without position) to 547.3 (without position and BMI).
+AIC(full_logit, model_no_position, model_no_position_bmi)
+
+# Removing BMI and position together doesn't significantly worsen the fit (p = 0.55).
+anova(model_no_position_bmi, full_logit, test = "Chisq")
+
+# All three remaining variables are still significant, so the final model keeps age, training load and previous injuries.
+# Model selection doesn't prove the removed variables have no effect, or that the kept ones cause injury.
+drop1(model_no_position_bmi, test = "Chisq")
+summary(model_no_position_bmi)
+
+model_comparison <- data.frame(
+  Model = c("Full model", "Without position", "Without position and BMI"),
+  AIC = c(AIC(full_logit), AIC(model_no_position), AIC(model_no_position_bmi))
+)
+model_comparison
+write.csv(model_comparison, "outputs/week04/final/summer_model_comparison.csv", row.names = FALSE)
+
+
 # ---- Reece (13 Nov): 3. odds ratios for the injury model ----
 
 # ----- 3.1 Odds ratios with 95% confidence intervals -----
