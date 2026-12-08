@@ -1,7 +1,11 @@
 # Week 02 — Exploration and normal linear regression
-# Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name (15 Oct): what it does ----
-# Save outputs to outputs/week02/
+#
+# 1. Variable types, match data exploration, and linear models for previous injuries and for goals.
+# 2. Player data checks, summaries and plots, and a starting linear model for minutes played.
+# 3. Injury rates by age, training load, previous injuries, position and team.
+# 4. Model selection for minutes played, and the final model with 95% CIs.
+# 5. Diagnostics for the final model: residuals, normality, leverage and Cook's distance.
+# The overall conclusion at the end summarises the findings.
 
 source("code/setup.R")
 library(modelsummary)
@@ -241,13 +245,14 @@ set.seed(1)
 chisq.test(table(injury_data$team, injury_data$injured), simulate.p.value = TRUE, B = 10000)
 
 
-# ---- Reece (7 Nov): 1. linear model for minutes played ----
+# ---- Reece: 4. linear model for minutes played ----
 
-# ----- 1.1 Data exploration -----
+# ----- 4.1 Data exploration -----
 
 # Minutes played at each training load level.
 # Median minutes rise steadily with training load, from about 2340 at level 1 to 2770 at level 5,
 # which suggests training load is worth testing in the model. Only 20 players have load 1.
+png("outputs/week02/final/reece_mins_training_load.png", width = 900, height = 600, res = 120)
 boxplot(
   minutes_played ~ training_load,
   data = player_data,
@@ -255,12 +260,10 @@ boxplot(
   xlab = "Training load (1 = low, 5 = high)",
   ylab = "Minutes played over the season"
 )
-
-dev.copy(png, "outputs/week02/reece_mins_training_load.png", width = 900, height = 600, res = 120)
 dev.off()
 
 
-# ----- 1.2 Full model -----
+# ----- 4.2 Full model -----
 
 # A linear model is used to see how each variable affects player minutes. We start with all five as we are currently unsure which have the biggest impact.
 full_model <- lm(
@@ -272,7 +275,7 @@ full_model <- lm(
 summary(full_model)
 
 
-# ----- 1.3 Backward elimination -----
+# ----- 4.3 Backward elimination -----
 
 # drop1 tests the full model with each term removed sequentially, using an F test to see how the fit changes.
 # I remove the term with the largest p-value if it is > 0.05, and stop when all remaining terms have p < 0.05
@@ -303,7 +306,7 @@ anova(final_model, full_model)
 AIC(full_model, final_model)
 
 
-# ----- 1.4 Training load check -----
+# ----- 4.4 Training load check -----
 
 # Training load is a 1-5 rating, so I check whether it works better as categories than as a number.
 # F(3, 612) = 0.40, p = 0.75, so categories don't improve the fit, and keeping it as a number is justified.
@@ -311,7 +314,7 @@ cat_model <- update(final_model, . ~ . - training_load + factor(training_load))
 anova(final_model, cat_model)
 
 
-# ----- 1.5 Results -----
+# ----- 4.5 Results -----
 
 # The final model keeps training load and position, with 95% confidence intervals for each effect.
 # Each one-level increase in training load is linked to about 144 more minutes (95% CI 96 to 191).
@@ -339,7 +342,7 @@ comparison$statistic <- ifelse(comparison$part == "gof", "Fit statistic",
 comparison <- comparison[, c("term", "statistic", "Full model", "Final model")]
 comparison[nrow(comparison) + 1, ] <- c("Note", "*** p < 0.001, ** p < 0.01, * p < 0.05", "", "")
 
-write.csv(comparison, "outputs/week02/reece_model_comparison.csv", row.names = FALSE)
+write.csv(comparison, "outputs/week02/final/reece_model_comparison.csv", row.names = FALSE)
 comparison
 
 
@@ -414,3 +417,18 @@ abline(h = 0, col = "red", lty = 2)
 dev.off()
 
 round(tapply(residuals(final_model), player_data$position, sd), 1)
+
+
+# ---- Overall conclusion ----
+
+# Minutes played: training load and position are the only variables kept. Each extra level of training load is associated with
+# about 144 more minutes, and goalkeepers play the most. Linearity and normality are broadly reasonable, though the residual spread
+# differs by position. The 28 players flagged by Cook's distance shouldn't be removed automatically, as none has a large effect
+# and they may reflect genuine differences.
+# Independence can't be checked from the plots, because players are grouped within teams, so later weeks fit mixed models.
+# Age and previous injuries show no link with minutes played (p = 0.98 for previous injuries on their own).
+# Injury: rates rise with previous injuries (11% with none to 43% with four), age (12% for 22 or under to 27% for 33 and over)
+# and training load (11-16% at levels 1-3, 26% at levels 4-5). They don't clearly differ by position (tested in week 8)
+# or by team (p = 0.31).
+# Ashford: about twice as many goals scored at home (1.74 vs 0.87 per match) and fewer conceded (0.57 vs 1.09).
+# Goals are counts, so later weeks use Poisson models. One 8-0 win inflates the variance and drives the opponent rank effect.
