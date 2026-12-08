@@ -341,3 +341,76 @@ comparison[nrow(comparison) + 1, ] <- c("Note", "*** p < 0.001, ** p < 0.01, * p
 
 write.csv(comparison, "outputs/week02/reece_model_comparison.csv", row.names = FALSE)
 comparison
+
+
+# ---- Sabrina: 5. diagnostics for the final model ----
+
+# Checks the final model from section 4 (training load and position) for linearity, normality and unusual players.
+n <- nobs(final_model)
+p <- final_model$rank
+
+
+# ----- 5.1 Residuals vs fitted values -----
+
+# Residuals should scatter around zero with no pattern or change in spread.
+# They're centred around zero and the smoothed line is roughly flat, so linearity is reasonable.
+# The vertical bands appear because training load and position only have a few combinations.
+# The spread changes across fitted values, so constant variance may not fully hold.
+png("outputs/week02/final/sabrina_residuals_vs_fitted.png", width = 900, height = 600, res = 120)
+plot(final_model, which = 1)
+dev.off()
+
+
+# ----- 5.2 Normal Q-Q plot -----
+
+# Most points follow the line, with some deviation in the tails, so normality is roughly reasonable.
+# 25 of the 620 players have standardised residuals beyond ±2 and none beyond ±3, so there are no extreme residuals.
+png("outputs/week02/final/sabrina_qq_plot.png", width = 900, height = 600, res = 120)
+plot(final_model, which = 2)
+dev.off()
+
+std_residuals <- rstandard(final_model)
+sum(abs(std_residuals) > 2)
+sum(abs(std_residuals) > 3)
+
+
+# ----- 5.3 Leverage -----
+
+# Leverage measures how unusual a player's combination of training load and position is. Players above 2p/n are flagged.
+# 62 players are above the threshold of 0.016, and all of them are goalkeepers.
+# They're flagged because goalkeeper is the smallest position group (62 players), not because their minutes are unusual.
+# High leverage alone doesn't make a player influential, so Cook's distance below is the main check.
+leverage <- hatvalues(final_model)
+leverage_cutoff <- 2 * p / n
+sum(leverage > leverage_cutoff)
+table(player_data$position[leverage > leverage_cutoff])
+
+
+# ----- 5.4 Cook's distance -----
+
+# Cook's distance measures how much each player changes the fitted model. Players above 4/n are flagged.
+# 28 players are flagged. The largest is observation 531 (0.028), a goalkeeper who played 1705 minutes against about 3419 predicted.
+# Every value is well below 1, so no single player has a large effect on the model.
+cooks <- cooks.distance(final_model)
+cooks_cutoff <- 4 / n
+sum(cooks > cooks_cutoff)
+
+png("outputs/week02/final/sabrina_cooks_distance.png", width = 900, height = 600, res = 120)
+plot(cooks, type = "h", col = "steelblue", main = "Cook's distance for individual players",
+     xlab = "Observation index", ylab = "Cook's distance")
+abline(h = cooks_cutoff, col = "red", lty = 2)
+legend("topright", legend = "Threshold: 4/n", col = "red", lty = 2, bty = "n")
+dev.off()
+
+
+# ----- 5.5 Residual spread by position -----
+
+# The residual SD is smallest for goalkeepers (522 minutes) and largest for midfielders (643), with defenders 577 and forwards 618.
+# This suggests some unequal error variance across positions.
+png("outputs/week02/final/sabrina_residuals_by_position.png", width = 900, height = 600, res = 120)
+boxplot(residuals(final_model) ~ player_data$position, col = "lightblue",
+        main = "Residuals by player position", xlab = "Position", ylab = "Residual minutes")
+abline(h = 0, col = "red", lty = 2)
+dev.off()
+
+round(tapply(residuals(final_model), player_data$position, sd), 1)
