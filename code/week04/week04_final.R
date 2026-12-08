@@ -4,6 +4,50 @@
 # Save outputs to outputs/week04/
 
 source("code/setup.R")
+library(ggplot2)
+
+# Every output from this file is saved in outputs/week04/final, separate from the rough work outputs.
+dir.create("outputs/week04/final", showWarnings = FALSE, recursive = TRUE)
+
+
+# ---- Sufia: 1. full logistic model for injured ----
+
+# ----- 1.1 Injury rates -----
+
+# 115 of the 620 players (19%) were injured. Injured is binary, so a binomial GLM with logit link suits it.
+table(player_data$injured)
+mean(player_data$injured)
+
+# Proportion injured by training load, previous injuries, position and age group.
+round(tapply(player_data$injured, player_data$training_load, mean), 3)
+round(tapply(player_data$injured, player_data$prev_injuries, mean), 3)
+round(tapply(player_data$injured, player_data$position, mean), 3)
+round(tapply(player_data$injured, cut(player_data$age, c(16, 21, 25, 29, 36)), mean), 3)
+
+
+# ----- 1.2 Full model -----
+
+# All five player variables are included. Team is left out, as week 3 found no clear team effect.
+# Training load is kept as a number, as in week 2.
+full_logit <- glm(
+  injured ~ age + training_load + prev_injuries + bmi + position,
+  data = player_data,
+  family = binomial(link = "logit")
+)
+summary(full_logit)
+
+# Age (OR 1.11 per year), training load (OR 1.35 per level) and previous injuries (OR 1.66 each) raise injury risk.
+# BMI and position have 95% CIs that include 1.
+full_or <- data.frame(
+  odds_ratio = exp(coef(full_logit)),
+  lower_95   = exp(confint.default(full_logit))[, 1],
+  upper_95   = exp(confint.default(full_logit))[, 2]
+)
+round(full_or, 3)
+
+# The full model is much better than the null model: deviance falls from 594.7 to 536.2 (p < 0.001), with AIC 552.2.
+null_logit <- glm(injured ~ 1, data = player_data, family = binomial)
+anova(null_logit, full_logit, test = "Chisq")
 
 
 # ---- Reece (13 Nov): 3. odds ratios for the injury model ----
