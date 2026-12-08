@@ -218,3 +218,40 @@ barplot(rbind(grouped_gof$observed_injuries, grouped_gof$expected_injuries), bes
         args.legend = list(x = "topleft", bty = "n", cex = 0.8))
 
 dev.off()
+
+
+# ---- Saema: 5. predicted injury risk ----
+
+# Predicted injury risk from the full model at each training load level, with one line per position.
+# Age, previous injuries and BMI are held at their averages.
+new_data <- expand.grid(
+  training_load = 1:5,
+  position = levels(player_data$position),
+  age = mean(player_data$age),
+  prev_injuries = mean(player_data$prev_injuries),
+  bmi = mean(player_data$bmi)
+)
+
+# Predictions and 95% CIs are calculated on the logit scale, then converted to probabilities.
+pred <- predict(full_logit, newdata = new_data, type = "link", se.fit = TRUE)
+new_data$probability <- plogis(pred$fit)
+new_data$lower_95 <- plogis(pred$fit - 1.96 * pred$se.fit)
+new_data$upper_95 <- plogis(pred$fit + 1.96 * pred$se.fit)
+new_data
+
+injury_probability_plot <- ggplot(
+  new_data,
+  aes(x = training_load, y = probability, colour = position, group = position)
+) +
+  geom_line() +
+  geom_point(size = 2) +
+  geom_errorbar(aes(ymin = lower_95, ymax = upper_95), width = 0.12) +
+  coord_cartesian(ylim = c(0, 1)) +
+  labs(
+    title = "Predicted injury probability by training load and position",
+    x = "Training load",
+    y = "Predicted probability of injury",
+    colour = "Position"
+  )
+ggsave("outputs/week04/final/saema_predicted_injury_probability.png", injury_probability_plot,
+       width = 9, height = 6, dpi = 300)
