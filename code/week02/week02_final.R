@@ -277,8 +277,8 @@ summary(full_model)
 
 # ----- 4.3 Backward elimination -----
 
-# drop1 tests the full model with each term removed sequentially, using an F test to see how the fit changes.
-# I remove the term with the largest p-value if it is > 0.05, and stop when all remaining terms have p < 0.05
+# drop1 tests removing each term from the model one at a time, using an F test to see how much worse the fit gets.
+# I remove the term with the largest p-value if it is > 0.05, and stop when all remaining terms have p < 0.05.
 drop1(full_model, test = "F")
 
 # Round 1: I start by dropping age, as it has the highest p-value (0.815). 
