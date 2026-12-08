@@ -1,7 +1,11 @@
-# Week 04 — Binomial regression
-# Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name (15 Oct): what it does ----
-# Save outputs to outputs/week04/
+# Week 04 — Binomial regression for injury
+#
+# 1. Injury rates and the full logistic model with all five player variables.
+# 2. Model selection with likelihood ratio tests and AIC.
+# 3. Odds ratios with 95% CIs for the final model, and a check of training load as a number.
+# 4. Goodness of fit: residual deviance, observed vs expected injuries in risk groups, and the Hosmer-Lemeshow test.
+# 5. Predicted injury risk across training load and previous injuries.
+# The overall conclusion at the end summarises the findings.
 
 source("code/setup.R")
 library(ggplot2)
@@ -79,7 +83,7 @@ model_comparison
 write.csv(model_comparison, "outputs/week04/final/summer_model_comparison.csv", row.names = FALSE)
 
 
-# ---- Reece (13 Nov): 3. odds ratios for the injury model ----
+# ---- Reece: 3. odds ratios for the injury model ----
 
 # ----- 3.1 Odds ratios with 95% confidence intervals -----
 
@@ -103,7 +107,7 @@ or_table <- data.frame(
 round(or_table, 3)
 
 # Saves the odds ratio table rounded to 3 decimal places.
-write.csv(round(or_table, 3), "outputs/week04/reece_odds_ratios.csv")
+write.csv(round(or_table, 3), "outputs/week04/final/reece_odds_ratios.csv")
 
 
 # ----- 3.2 Rescaled odds ratios -----
@@ -120,13 +124,10 @@ rescaled_table <- data.frame(
 round(rescaled_table, 3)
 
 # Saves the rescaled odds ratio table rounded to 3 decimal places.
-write.csv(round(rescaled_table, 3), "outputs/week04/reece_odds_ratios_rescaled.csv")
+write.csv(round(rescaled_table, 3), "outputs/week04/final/reece_odds_ratios_rescaled.csv")
 
 
 # ----- 3.3 Training load check -----
-
-# Proportion of players injured at each training load level: 15%, 11%, 16%, 26%, 26%.
-round(prop.table(table(player_data$training_load, player_data$injured), 1), 3)
 
 # The model treats training load as a number, so every step up has the same effect.
 # This refits it as categories, which lets each level have its own effect.
@@ -140,15 +141,6 @@ cat_load_model <- glm(
 # so treating training load as a number is justified.
 anova(model_no_position_bmi, cat_load_model, test = "Chisq")
 AIC(model_no_position_bmi, cat_load_model)
-
-
-# ----- 3.4 Conclusion -----
-
-# All three predictors significantly increase the odds of injury, as no 95% CI includes 1.
-# Odds of injury rise by about 67% per previous injury (1.40 to 2.00), 38% per training load level (1.11 to 1.71)
-# and 69% per 5 years of age (1.28 to 2.26), with the other variables held fixed.
-# A player at training load 5 has about 3.6 times the odds of injury of one at load 1 (1.52 to 8.62).
-# The training load interval is widest, so the size of that effect is the least certain.
 
 
 # ---- Sabrina: 4. goodness of fit for the final model ----
@@ -222,36 +214,47 @@ dev.off()
 
 # ---- Saema: 5. predicted injury risk ----
 
-# Predicted injury risk from the full model at each training load level, with one line per position.
-# Age, previous injuries and BMI are held at their averages.
+# Predicted injury risk from the final model at each training load level, with one line per number of previous injuries.
+# Age is held at the average (25.1 years). Position isn't in the final model, so it isn't shown.
 new_data <- expand.grid(
   training_load = 1:5,
-  position = levels(player_data$position),
-  age = mean(player_data$age),
-  prev_injuries = mean(player_data$prev_injuries),
-  bmi = mean(player_data$bmi)
+  prev_injuries = 0:4,
+  age = mean(player_data$age)
 )
 
 # Predictions and 95% CIs are calculated on the logit scale, then converted to probabilities.
-pred <- predict(full_logit, newdata = new_data, type = "link", se.fit = TRUE)
+pred <- predict(model_no_position_bmi, newdata = new_data, type = "link", se.fit = TRUE)
 new_data$probability <- plogis(pred$fit)
 new_data$lower_95 <- plogis(pred$fit - 1.96 * pred$se.fit)
 new_data$upper_95 <- plogis(pred$fit + 1.96 * pred$se.fit)
-new_data
+round(new_data, 3)
 
+# Risk rises with both training load and previous injuries.
+# A player with no previous injuries goes from 6% at load 1 to 18% at load 5, and one with four goes from 31% to 62%.
 injury_probability_plot <- ggplot(
   new_data,
-  aes(x = training_load, y = probability, colour = position, group = position)
+  aes(x = training_load, y = probability, colour = factor(prev_injuries), group = prev_injuries)
 ) +
   geom_line() +
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = lower_95, ymax = upper_95), width = 0.12) +
   coord_cartesian(ylim = c(0, 1)) +
   labs(
-    title = "Predicted injury probability by training load and position",
+    title = "Predicted injury probability by training load and previous injuries",
     x = "Training load",
     y = "Predicted probability of injury",
-    colour = "Position"
+    colour = "Previous injuries"
   )
 ggsave("outputs/week04/final/saema_predicted_injury_probability.png", injury_probability_plot,
        width = 9, height = 6, dpi = 300)
+
+
+# ---- Overall conclusion ----
+
+# The final injury model keeps age, training load and previous injuries. BMI and position were removed (p = 0.55),
+# with the lowest AIC (547.3). Training load works as a number rather than as categories (p = 0.24).
+# Odds of injury rise by about 67% per previous injury (95% CI 1.40 to 2.00), 38% per training load level (1.11 to 1.71)
+# and 69% per 5 years of age (1.28 to 2.26). A player at load 5 has about 3.6 times the odds of one at load 1 (1.52 to 8.62).
+# The model fits adequately overall (Hosmer-Lemeshow p = 0.061), but underpredicts injury in the lowest and highest risk groups.
+# Predicted risk ranges from 6% (load 1, no previous injuries) to 62% (load 5, four previous injuries) at average age.
+# Players are treated as independent, though they're grouped within teams, which later weeks check with mixed models.
