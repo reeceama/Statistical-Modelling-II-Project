@@ -113,6 +113,55 @@ summary(model_match)
 confint(model_match)
 
 
+# ---- Saema: 2. exploration and linear model for minutes played ----
+
+# ----- 2.1 Checking the data -----
+
+# Size of both datasets: 620 players and 46 matches.
+dim(player_data)
+dim(match_data)
+
+# Missing values. Neither dataset has any.
+colSums(is.na(player_data))
+colSums(is.na(match_data))
+
+
+# ----- 2.2 Summary statistics for the numerical variables -----
+
+numerical_variables <- c("age", "minutes_played", "training_load", "prev_injuries", "bmi")
+
+# Standard deviations of the numerical variables.
+sapply(player_data[numerical_variables], sd)
+
+
+# ----- 2.3 Plots of the player data -----
+
+# Minutes played by position. Goalkeepers play the most (median 3442 minutes) and forwards the least (2135).
+png("outputs/week02/final/saema_minutes_by_position_boxplot.png", width = 900, height = 600, res = 120)
+boxplot(minutes_played ~ position, data = player_data, main = "Minutes Played by Position",
+        xlab = "Playing Position", ylab = "Minutes Played", col = "lightblue")
+dev.off()
+
+# Age against minutes played, with a linear trend line.
+# There's no trend (correlation -0.02), which agrees with age being dropped in section 4.
+png("outputs/week02/final/saema_age_vs_minutes_scatterplot.png", width = 900, height = 600, res = 120)
+plot(player_data$age, player_data$minutes_played, main = "Age vs Minutes Played",
+     xlab = "Age (years)", ylab = "Minutes Played", pch = 19, col = "steelblue")
+abline(lm(minutes_played ~ age, data = player_data), col = "red", lwd = 2)
+dev.off()
+
+
+# ----- 2.4 Normal linear regression -----
+
+# How are age, training load, previous injuries and playing position associated with minutes played?
+# This is a starting model. Section 4 adds BMI and selects which variables to keep.
+starting_model <- lm(minutes_played ~ age + training_load + prev_injuries + position, data = player_data)
+summary(starting_model)
+
+# 95% confidence intervals for the coefficients.
+confint(starting_model)
+
+
 # ---- Reece (7 Nov): 1. linear model for minutes played ----
 
 # ----- 1.1 Data exploration -----
