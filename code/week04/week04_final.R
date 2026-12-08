@@ -149,3 +149,72 @@ AIC(model_no_position_bmi, cat_load_model)
 # and 69% per 5 years of age (1.28 to 2.26), with the other variables held fixed.
 # A player at training load 5 has about 3.6 times the odds of injury of one at load 1 (1.52 to 8.62).
 # The training load interval is widest, so the size of that effect is the least certain.
+
+
+# ---- Sabrina: 4. goodness of fit for the final model ----
+
+# ----- 4.1 Residual deviance -----
+
+# The residual deviance is 539.3 on 616 degrees of freedom (ratio 0.88).
+# Each player is a single 0/1 observation, so the deviance can't be compared with a chi-squared distribution to test fit.
+# Grouping players by predicted risk below checks the fit more directly.
+deviance(model_no_position_bmi)
+df.residual(model_no_position_bmi)
+
+
+# ----- 4.2 Observed and expected injuries in risk groups -----
+
+# Players are split into 10 groups of about 62 by predicted injury risk.
+# Each group's observed injuries are compared with the number the model expects.
+predicted <- fitted(model_no_position_bmi)
+observed <- model_no_position_bmi$y
+risk_group <- cut(predicted, breaks = unique(quantile(predicted, seq(0, 1, 0.1))),
+                  include.lowest = TRUE, labels = FALSE)
+
+grouped_gof <- data.frame(
+  group = 1:10,
+  players = as.numeric(tapply(observed, risk_group, length)),
+  observed_injuries = as.numeric(tapply(observed, risk_group, sum)),
+  expected_injuries = as.numeric(tapply(predicted, risk_group, sum))
+)
+grouped_gof$observed_rate <- grouped_gof$observed_injuries / grouped_gof$players
+grouped_gof$fitted_rate <- grouped_gof$expected_injuries / grouped_gof$players
+round(grouped_gof, 3)
+write.csv(round(grouped_gof, 3), "outputs/week04/final/sabrina_observed_vs_expected.csv", row.names = FALSE)
+
+
+# ----- 4.3 Hosmer-Lemeshow test -----
+
+# Compares observed and expected injuries and non-injuries across the 10 groups, on 10 - 2 = 8 degrees of freedom.
+# HL = 14.9 (p = 0.061), so there's no significant lack of fit at the 5% level, but the result is borderline.
+# Two expected counts are below 5, so the chi-squared approximation is rough.
+o <- grouped_gof$observed_injuries
+e <- grouped_gof$expected_injuries
+m <- grouped_gof$players
+hl_statistic <- sum((o - e)^2 / e + (o - e)^2 / (m - e))
+hl_statistic
+pchisq(hl_statistic, df = nrow(grouped_gof) - 2, lower.tail = FALSE)
+
+
+# ----- 4.4 Calibration plot -----
+
+# Left: observed injury rate against mean predicted risk for each group. Points on the line mean good calibration.
+# Right: observed and expected injuries in each group.
+# The model underpredicts in the lowest-risk group (8 injuries against 3.3 expected) and the highest (34 against 28.8),
+# and overpredicts in several of the middle groups (2, 5, 7 and 8).
+png("outputs/week04/final/sabrina_goodness_of_fit.png", width = 1500, height = 750, res = 120)
+par(mfrow = c(1, 2))
+
+plot(grouped_gof$fitted_rate, grouped_gof$observed_rate, xlim = c(0, 0.6), ylim = c(0, 0.6),
+     pch = 19, col = "steelblue", asp = 1, main = "Observed vs fitted injury probabilities",
+     xlab = "Mean fitted injury probability", ylab = "Observed injury proportion")
+abline(a = 0, b = 1, col = "red", lty = 2, lwd = 2)
+text(grouped_gof$fitted_rate, grouped_gof$observed_rate, labels = grouped_gof$group, pos = 3, cex = 0.8)
+
+barplot(rbind(grouped_gof$observed_injuries, grouped_gof$expected_injuries), beside = TRUE,
+        names.arg = grouped_gof$group, col = c("steelblue", "grey70"), border = NA, ylim = c(0, 45),
+        main = "Observed and expected injuries", xlab = "Predicted risk group (low to high)",
+        ylab = "Number of injured players", legend.text = c("Observed", "Expected"),
+        args.legend = list(x = "topleft", bty = "n", cex = 0.8))
+
+dev.off()
