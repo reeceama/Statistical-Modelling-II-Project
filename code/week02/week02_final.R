@@ -5,6 +5,112 @@
 
 source("code/setup.R")
 library(modelsummary)
+library(dplyr)
+library(ggplot2)
+
+# Every output from this file is saved in outputs/week02/final, separate from the rough work outputs.
+dir.create("outputs/week02/final", showWarnings = FALSE, recursive = TRUE)
+
+
+# ---- Sufia: 1. exploration of both datasets: variable types, summaries, plots, linear models ----
+
+# ----- 1.1 Variable types -----
+
+# Match dataset:
+# home_away       = categorical nominal
+# goals_scored    = numerical discrete
+# goals_conceded  = numerical discrete
+# opponent_rank   = numerical discrete / ordinal
+
+# Player dataset:
+# team            = categorical nominal
+# position        = categorical nominal
+# age             = numerical discrete
+# minutes_played  = numerical discrete
+# training_load   = ordinal categorical (treated as a number in the models, see section 4.4)
+# prev_injuries   = numerical discrete
+# bmi             = numerical continuous
+# injured         = binary categorical
+
+
+# ----- 1.2 Match statistics -----
+
+# Mean and standard deviation of goals scored and conceded, and the mean opponent rank.
+match_data %>%
+  summarise(
+    mean_goals_scored = mean(goals_scored),
+    sd_goals_scored = sd(goals_scored),
+    mean_goals_conceded = mean(goals_conceded),
+    sd_goals_conceded = sd(goals_conceded),
+    mean_opponent_rank = mean(opponent_rank)
+  )
+
+# Number of matches and average goals at home and away.
+match_data %>%
+  group_by(home_away) %>%
+  summarise(
+    number_of_matches = n(),
+    average_goals_scored = mean(goals_scored),
+    average_goals_conceded = mean(goals_conceded),
+    .groups = "drop"
+  )
+
+
+# ----- 1.3 Plots -----
+
+# Goals scored at home and away.
+plot1 <- ggplot(match_data, aes(x = home_away, y = goals_scored)) +
+  geom_boxplot(fill = "skyblue") +
+  labs(title = "Goals Scored at Home and Away", x = "Match Location", y = "Goals Scored") +
+  theme_minimal()
+ggsave("outputs/week02/final/sufia_goals_home_away.png", plot1, width = 7, height = 5, dpi = 120)
+
+# Distribution of goals scored. All but one match have 0-3 goals, and one has 8.
+# Without that match the mean (1.16) and variance (1.00) are almost equal, as a Poisson model assumes.
+# With it the variance is 2.0, so later weeks check for overdispersion.
+plot2 <- ggplot(match_data, aes(x = goals_scored)) +
+  geom_histogram(binwidth = 1, fill = "steelblue", color = "white") +
+  scale_x_continuous(breaks = 0:8) +
+  labs(title = "Distribution of Goals Scored", x = "Goals Scored", y = "Frequency") +
+  theme_minimal()
+ggsave("outputs/week02/final/sufia_goals_histogram.png", plot2, width = 7, height = 5, dpi = 120)
+
+# Goals scored against opponent rank, at home and away.
+plot3 <- ggplot(match_data, aes(x = opponent_rank, y = goals_scored, color = home_away)) +
+  geom_point(size = 3) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(title = "Goals Scored vs Opponent Rank", x = "Opponent Rank", y = "Goals Scored",
+       color = "Match Location") +
+  theme_minimal()
+ggsave("outputs/week02/final/sufia_goals_vs_rank.png", plot3, width = 7, height = 5, dpi = 120)
+
+# Minutes played against previous injuries.
+plot6 <- ggplot(player_data, aes(x = prev_injuries, y = minutes_played)) +
+  geom_point(alpha = 0.6, color = "purple") +
+  geom_smooth(method = "lm", se = FALSE, color = "red") +
+  labs(title = "Minutes Played vs Previous Injuries", x = "Previous Injuries", y = "Minutes Played") +
+  theme_minimal()
+ggsave("outputs/week02/final/sufia_minutes_vs_prev_injuries.png", plot6, width = 7, height = 5, dpi = 120)
+
+
+# ----- 1.4 Simple linear regression: minutes played and previous injuries -----
+
+# The red line in the minutes played vs previous injuries plot.
+# Previous injuries alone don't explain minutes played (slope about -0.8, p = 0.98).
+model1 <- lm(minutes_played ~ prev_injuries, data = player_data)
+summary(model1)
+confint(model1)
+
+
+# ----- 1.5 Linear regression for the match data -----
+
+# Ashford score more at home (+0.87 goals) and against weaker opponents (+0.07 per place).
+# The rank effect depends on one match, an 8-0 home win against the bottom team (rank 24).
+# Without it, the effect falls to +0.04 per place (p = 0.07).
+# Goals are counts, so a Poisson model suits them better (week 3 onwards).
+model_match <- lm(goals_scored ~ opponent_rank + home_away, data = match_data)
+summary(model_match)
+confint(model_match)
 
 
 # ---- Reece (7 Nov): 1. linear model for minutes played ----
