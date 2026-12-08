@@ -95,8 +95,14 @@ ggsave("outputs/week02/final/sufia_minutes_vs_prev_injuries.png", plot6, width =
 
 # ----- 1.4 Simple linear regression: minutes played and previous injuries -----
 
+# Summer's part, placed here because it fits with this regression.
+# Average minutes played for each number of previous injuries. They range from about 2470 to 2750 with no steady trend.
+# The highest is for 3 previous injuries, which only 39 players have.
+aggregate(minutes_played ~ prev_injuries, data = player_data, FUN = mean)
+
 # The red line in the minutes played vs previous injuries plot.
-# Previous injuries alone don't explain minutes played (slope about -0.8, p = 0.98).
+# The slope is about -0.8 minutes per previous injury (p = 0.98), and the 95% CI includes zero.
+# So there's no evidence of a linear relationship, although this doesn't prove there's no relationship at all.
 model1 <- lm(minutes_played ~ prev_injuries, data = player_data)
 summary(model1)
 confint(model1)
@@ -160,6 +166,79 @@ summary(starting_model)
 
 # 95% confidence intervals for the coefficients.
 confint(starting_model)
+
+
+# ---- Summer: 3. injury rates by player characteristics ----
+
+# A separate copy of the data for the injury analysis, with injury as a number.
+injury_data <- player_data
+injury_data$injured <- as.numeric(as.character(injury_data$injured))
+stopifnot(all(injury_data$injured %in% c(0, 1)))
+
+# Overall injury rate as a percentage.
+100 * mean(injury_data$injured)
+
+
+# ----- 3.1 Injury rates by group -----
+
+# Age groups.
+injury_data$age_group <- cut(
+  injury_data$age,
+  breaks = c(-Inf, 22, 27, 32, Inf),
+  labels = c("22 or under", "23-27", "28-32", "33+")
+)
+
+# Percentage injured in each age group, training load level, number of previous injuries, position and team.
+injury_rate <- function(x) 100 * mean(x)
+age_rates <- aggregate(injured ~ age_group, data = injury_data, FUN = injury_rate)
+training_rates <- aggregate(injured ~ training_load, data = injury_data, FUN = injury_rate)
+previous_rates <- aggregate(injured ~ prev_injuries, data = injury_data, FUN = injury_rate)
+position_rates <- aggregate(injured ~ position, data = injury_data, FUN = injury_rate)
+team_rates <- aggregate(injured ~ team, data = injury_data, FUN = injury_rate)
+age_rates
+training_rates
+previous_rates
+position_rates
+team_rates
+
+
+# ----- 3.2 Plots of injury rates -----
+
+png("outputs/week02/final/summer_injury_rate_by_training_load.png", width = 900, height = 600, res = 120)
+barplot(training_rates$injured, names.arg = training_rates$training_load, main = "Injury Rate by Training Load",
+        xlab = "Training Load", ylab = "Injured Players (%)", col = "lightblue", ylim = c(0, 100))
+dev.off()
+
+png("outputs/week02/final/summer_injury_rate_by_age_group.png", width = 900, height = 600, res = 120)
+barplot(age_rates$injured, names.arg = age_rates$age_group, main = "Injury Rate by Age Group",
+        xlab = "Age Group", ylab = "Injured Players (%)", col = "lightgreen", ylim = c(0, 100))
+dev.off()
+
+png("outputs/week02/final/summer_injury_rate_by_previous_injuries.png", width = 900, height = 600, res = 120)
+barplot(previous_rates$injured, names.arg = previous_rates$prev_injuries, main = "Injury Rate by Previous Injuries",
+        xlab = "Number of Previous Injuries", ylab = "Injured Players (%)", col = "lightblue", ylim = c(0, 100))
+dev.off()
+
+# Goalkeepers have the highest rate (27%, against 16-19% for the other positions).
+# Week 8 tests this and finds no evidence that injury depends on position.
+png("outputs/week02/final/summer_injury_rate_by_position.png", width = 900, height = 600, res = 120)
+barplot(position_rates$injured, names.arg = position_rates$position, main = "Injury Rate by Playing Position",
+        xlab = "Position", ylab = "Injured Players (%)", col = "lightgreen", ylim = c(0, 100))
+dev.off()
+
+# Injury rate by team, saved with space for the 24 team names.
+png("outputs/week02/final/summer_injury_rate_by_team.png", width = 1400, height = 1100, res = 130)
+par(mar = c(5, 12, 4, 2))
+barplot(team_rates$injured, names.arg = team_rates$team, main = "Injury Rate by Team",
+        xlab = "Injured Players (%)", horiz = TRUE, las = 1, cex.names = 0.65,
+        col = "lightblue", xlim = c(0, 100))
+dev.off()
+
+# Team rates range from 8% to 44%, but with about 25 players per team that much variation can happen by chance.
+# A chi-squared test finds no evidence that injury rates differ between teams (p = 0.31).
+# Some teams have fewer than 5 expected injuries, so the p-value is simulated rather than taken from the chi-squared distribution.
+set.seed(1)
+chisq.test(table(injury_data$team, injury_data$injured), simulate.p.value = TRUE, B = 10000)
 
 
 # ---- Reece (7 Nov): 1. linear model for minutes played ----
