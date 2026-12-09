@@ -59,6 +59,7 @@ Record each analytical decision: what we decided, when, why, and what alternativ
 
 | Who and when | Decided | Why | Alternatives |
 |--------------|---------|-----|--------------|
+| Reece, 9 Dec | I didn't add a team effect to the minutes played or injury models. | No team's effect on minutes played is clearly different from 0, and team explains about 2% of the variation. For injury the team variance is 0. | Keeping a random team intercept. |
 
 ## Week 12 — Choosing analyses and planning the report
 
