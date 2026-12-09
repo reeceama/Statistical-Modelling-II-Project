@@ -53,6 +53,7 @@ Record each analytical decision: what we decided, when, why, and what alternativ
 
 | Who and when | Decided | Why | Alternatives |
 |--------------|---------|-----|--------------|
+| Reece, 9 Dec | I added an age × training load interaction to the week 4 injury model. | It lowers the AIC from 547.3 to 535.3 (p = 0.0002). Training load only raises injury risk for older players. Other links and terms didn't help. | Keeping the week 4 model. |
 
 ## Week 11 — Generalised linear mixed models
 

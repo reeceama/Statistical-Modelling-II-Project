@@ -75,7 +75,7 @@ Running record of each member's contributions, updated weekly.
 
 | Member  | Contribution |
 |---------|--------------|
-| Reece   | |
+| Reece   | Checked whether the week 4 injury model needs changing, and found it needs an age × training load interaction. (9 Dec) |
 | Sabrina | Investigated a squared-response transformation of minutes played and compared it with the Week 2 linear regression model using residual diagnostics and 10-fold cross-validation. Found that the transformation worsened residual normality without meaningfully improving predictive accuracy, supporting retention of the original linear model.
 | Saema   | investigated whether the count outcomes showed an excess number of zeros.
 | Sufia   | I compared negative binomial and Poisson models for goals. There's no overdispersion, so Poisson is kept (lower AIC). |
