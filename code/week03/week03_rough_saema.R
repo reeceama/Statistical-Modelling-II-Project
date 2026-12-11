@@ -199,4 +199,3 @@ print(team_summary)
 
 # Check saved output files
 list.files("outputs/week03")
-
