@@ -1,201 +1,155 @@
 # ============================================================
 # WEEK 03 — INTRODUCTION TO GLMs
-# Rough exploratory work: Saema
+# Rough exploratory work: Saema (Section 4: Goals — counts)
 # Keep everything; move good work into week03_final.R.
 # Save outputs to outputs/week03/ with your name in the file name.
 # ============================================================
 
 
+# 1. SETUP & LIBRARIES
+
 source("code/setup.R")
-
-
-# 2. LOAD REQUIRED LIBRARIES
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
-
-
-# Create the output folder if it does not already exist.
 
 dir.create("outputs/week03",
            recursive = TRUE,
            showWarnings = FALSE)
 
 
-# 3. PREPARE THE DATA
+# 2. EXPLORE GOALS DATA
 
-# Convert injury status safely to 0/1.
-# Supports numeric/logical values and common labels.
-# If the labels are different, the script stops rather than
-# silently calculating an incorrect injury rate.
-
-injury_values <- tolower(trimws(as.character(player_data$injured)))
-
-if (is.numeric(player_data$injured) || is.logical(player_data$injured)) {
-  player_data$injured_binary <- as.integer(player_data$injured)
-} else if (all(is.na(injury_values) |
-               injury_values %in% c("0", "1", "true", "false",
-                                    "yes", "no"))) {
-  player_data$injured_binary <- dplyr::case_when(
-    injury_values %in% c("1", "true", "yes") ~ 1L,
-    injury_values %in% c("0", "false", "no") ~ 0L,
-    TRUE ~ NA_integer_
-  )
-} else {
-  stop("Unrecognised injured labels. Check with table(player_data$injured, useNA = 'ifany') before continuing.")
-}
-
-if (any(!is.na(player_data$injured_binary) &
-        !player_data$injured_binary %in% c(0L, 1L))) {
-  stop("The injured variable must contain only 0/1 or TRUE/FALSE values.")
-}
-
-
-# 4. EXPLORE THE DATA
-
-# Number of rows and columns
-dim(player_data)
+# Inspect the count variables in match_data
 dim(match_data)
-
-# Variable names
-names(player_data)
 names(match_data)
+str(match_data[, c("goals_scored", "goals_conceded")])
+summary(match_data[, c("goals_scored", "goals_conceded")])
 
-# First six rows
-head(player_data)
-head(match_data)
+# Check for missing values
+colSums(is.na(match_data[, c("goals_scored", "goals_conceded")]))
 
-# Structure and variable types
-str(player_data)
-str(match_data)
-
-# Summary statistics
-summary(player_data)
-summary(match_data)
+# Frequency tables of goal counts
+table(match_data$goals_scored)
+table(match_data$goals_conceded)
 
 
-# 5. CHECK FOR MISSING VALUES
+# 3. MEAN VS VARIANCE COMPARISON (EQUIDISPERSION CHECK)
 
-colSums(is.na(player_data))
-colSums(is.na(match_data))
+# Poisson regression assumes mean == variance (dispersion ratio ~ 1).
+goals_summary <- data.frame(
+  outcome = c("goals_scored", "goals_conceded"),
+  n_matches = c(
+    sum(!is.na(match_data$goals_scored)),
+    sum(!is.na(match_data$goals_conceded))
+  ),
+  min = c(
+    min(match_data$goals_scored, na.rm = TRUE),
+    min(match_data$goals_conceded, na.rm = TRUE)
+  ),
+  max = c(
+    max(match_data$goals_scored, na.rm = TRUE),
+    max(match_data$goals_conceded, na.rm = TRUE)
+  ),
+  mean = c(
+    mean(match_data$goals_scored, na.rm = TRUE),
+    mean(match_data$goals_conceded, na.rm = TRUE)
+  ),
+  variance = c(
+    var(match_data$goals_scored, na.rm = TRUE),
+    var(match_data$goals_conceded, na.rm = TRUE)
+  )
+) %>%
+  mutate(
+    var_to_mean_ratio = round(variance / mean, 3),
+    mean = round(mean, 3),
+    variance = round(variance, 3)
+  )
 
+print(goals_summary)
 
-# 6. GROUPING PLAYERS BY TEAM
-
-# Summarise player outcomes by team.
-
-team_summary <- player_data %>%
-  group_by(team) %>%
-  summarise(
-    n_players = n(),
-    injured_count = sum(injured_binary, na.rm = TRUE),
-    injury_rate = mean(injured_binary, na.rm = TRUE),
-    mean_minutes = mean(minutes_played, na.rm = TRUE),
-    sd_minutes = sd(minutes_played, na.rm = TRUE),
-    .groups = "drop"
-  ) %>%
-  arrange(desc(injury_rate))
-
-
-# Display team summary
-print(team_summary)
-
-
-# Save team summary
 write.csv(
-  team_summary,
-  "outputs/week03/saema_team_summary.csv",
+  goals_summary,
+  "outputs/week03/saema_goals_mean_variance.csv",
   row.names = FALSE
 )
 
 
-# 7. INJURY RATE BY TEAM
+# 4. OBSERVED COUNTS VS THEORETICAL POISSON DISTRIBUTION
 
-p1 <- ggplot(
-  team_summary,
-  aes(x = reorder(team, injury_rate), y = injury_rate)
-) +
-  geom_col() +
-  coord_flip() +
-  labs(
-    title = "Injury Rate by Team",
-    x = "Team",
-    y = "Proportion Injured"
+# Compare empirical goal frequencies against Poisson(lambda = sample mean)
+build_poisson_df <- function(x, label) {
+  x <- x[!is.na(x)]
+  k_vals <- 0:max(x)
+  obs_prop <- as.numeric(table(factor(x, levels = k_vals))) / length(x)
+  pois_prob <- dpois(k_vals, lambda = mean(x))
+  
+  data.frame(
+    outcome = label,
+    goals = k_vals,
+    observed = obs_prop,
+    poisson_expected = pois_prob
   )
+}
+
+dist_df <- bind_rows(
+  build_poisson_df(match_data$goals_scored, "Goals Scored"),
+  build_poisson_df(match_data$goals_conceded, "Goals Conceded")
+)
+
+p1 <- ggplot(dist_df, aes(x = goals)) +
+  geom_col(aes(y = observed), fill = "#4C78A8", alpha = 0.8, width = 0.7) +
+  geom_line(aes(y = poisson_expected), color = "#E45756", linewidth = 1) +
+  geom_point(aes(y = poisson_expected), color = "#E45756", size = 2.5) +
+  facet_wrap(~ outcome, scales = "free_x") +
+  scale_x_continuous(breaks = 0:10) +
+  labs(
+    title = "Observed Goal Distributions vs. Theoretical Poisson Fit",
+    subtitle = "Bars = observed proportion of matches | Red line = Poisson(lambda = sample mean)",
+    x = "Number of Goals",
+    y = "Proportion of Matches"
+  ) +
+  theme_minimal()
 
 print(p1)
 
-
-# Save plot
 ggsave(
-  "outputs/week03/saema_injury_rate_by_team.png",
+  "outputs/week03/saema_goals_poisson_fit.png",
   plot = p1,
   width = 9,
-  height = 6,
+  height = 5.5,
   dpi = 300
 )
 
 
-# 8. MEAN MINUTES PLAYED BY TEAM
+# 5. NULL POISSON GLMs (INTERCEPT-ONLY CHECK)
 
-p2 <- ggplot(
-  team_summary,
-  aes(x = reorder(team, mean_minutes), y = mean_minutes)
-) +
-  geom_col() +
-  coord_flip() +
-  labs(
-    title = "Mean Minutes Played by Team",
-    x = "Team",
-    y = "Mean Minutes Played"
-  )
+# Fit null Poisson GLMs with log link to verify exp(intercept) == sample mean
+m_scored_null <- glm(goals_scored ~ 1, family = poisson(link = "log"), data = match_data)
+m_conceded_null <- glm(goals_conceded ~ 1, family = poisson(link = "log"), data = match_data)
 
-print(p2)
+summary(m_scored_null)
+summary(m_conceded_null)
+
+# Confirm back-transformed intercept equals sample mean
+exp(coef(m_scored_null))
+exp(coef(m_conceded_null))
 
 
-# Save plot
-ggsave(
-  "outputs/week03/saema_mean_minutes_by_team.png",
-  plot = p2,
-  width = 9,
-  height = 6,
-  dpi = 300
-)
+# 6. SUMMARY NOTES FOR REPORT & DECISION-NOTES.MD
+
+# - Why Poisson suits goals_scored and goals_conceded:
+#   1. Both outcomes are discrete, non-negative integer counts (0, 1, 2, ...).
+#   2. A normal linear model (lm) is unsuitable because counts are bounded at zero,
+#      right-skewed, and have variance that scales with the mean.
+#   3. The canonical log link ensures predicted goal rates exp(X * beta) are always > 0.
+# - Mean vs. Variance check:
+#   Check the printed goals_summary table (var_to_mean_ratio):
+#   - Ratio ~ 1 supports standard Poisson equidispersion.
+#   - Ratio noticeably > 1 indicates overdispersion (to test formally in Week 06).
 
 
-# 9. MINUTES PLAYED WITHIN EACH TEAM
+# 7. CHECK SAVED OUTPUTS
 
-p3 <- ggplot(
-  player_data,
-  aes(x = team, y = minutes_played)
-) +
-  geom_boxplot() +
-  coord_flip() +
-  labs(
-    title = "Minutes Played Within Each Team",
-    x = "Team",
-    y = "Minutes Played"
-  )
-
-print(p3)
-
-
-# Save plot
-ggsave(
-  "outputs/week03/saema_minutes_by_team_boxplot.png",
-  plot = p3,
-  width = 9,
-  height = 6,
-  dpi = 300
-)
-
-
-# 10. FINAL CHECKS
-
-# Display team summary
-print(team_summary)
-
-
-# Check saved output files
 list.files("outputs/week03")
