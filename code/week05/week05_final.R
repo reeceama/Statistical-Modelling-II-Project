@@ -1,6 +1,11 @@
 # Week 05 — Residuals and diagnostics
-# Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name: what it does ----
+#
+# 1. Residual plots for the week 2 minutes played model: residuals vs fitted, normal Q-Q, large residuals, and unequal variance across positions.
+# 2. Residuals for the week 4 injury model: deviance and Pearson residuals, binned residual plots and grouped fit.
+# 3. Influence: leverage and Cook's distance for both models.
+# 4. Unusual observations: the 8-0 match and its effect on the goals scored model, and the most influential players in each model.
+# 5. Sensitivity: both models refitted without the influential players, and whether the conclusions change.
+# The overall conclusion at the end summarises the findings.
 
 source("code/setup.R")
 library(ggplot2)
@@ -65,6 +70,29 @@ flagged_residuals <- data.frame(row_number = large_residual_rows, diagnostics[la
 write.csv(flagged_residuals, "outputs/week05/final/saema_large_standardised_residuals.csv", row.names = FALSE)
 
 
+# ----- 1.5 Unequal variance across positions -----
+
+# Bartlett's test compares the residual variance in the four positions.
+# p = 0.17, so the differences in spread are not significant.
+residual_sd_by_position <- tapply(diagnostics$residual, player_data$position, sd)
+round(residual_sd_by_position)
+bartlett.test(diagnostics$residual ~ player_data$position)
+
+# As a check, the model is refitted by weighted least squares, weighting each player by 1 / (residual variance of their position).
+# The estimates barely move (training load 143.5 to 141.0) and every term stays significant (p < 0.001),
+# so the unequal variance does not change the conclusions and the unweighted model is kept.
+position_weights <- 1 / tapply(diagnostics$residual, player_data$position, var)[as.character(player_data$position)]
+weighted_model <- update(linear_model, weights = position_weights)
+weighted_comparison <- data.frame(
+  term = names(coef(linear_model)),
+  unweighted_estimate = coef(linear_model),
+  unweighted_se = coef(summary(linear_model))[, "Std. Error"],
+  weighted_estimate = coef(weighted_model),
+  weighted_se = coef(summary(weighted_model))[, "Std. Error"]
+)
+weighted_comparison[, -1] <- round(weighted_comparison[, -1], 2)
+weighted_comparison
+write.csv(weighted_comparison, "outputs/week05/final/saema_weighted_comparison.csv", row.names = FALSE)
 
 
 # ---- Sufia: 2. residuals for the injury model ----
@@ -418,3 +446,17 @@ dev.off()
 # The minutes played model is robust: the same effects, with sizes changing by up to 20%.
 # The injury model keeps the same directions and significance, but its odds ratios are sensitive to the removed players.
 # The removed players are genuine outcomes, not errors, so the original models are kept as the main analyses.
+
+
+# ---- Overall conclusion ----
+
+# The minutes played model from week 2 is adequate: no curvature, close to normal residuals (Shapiro-Wilk p = 0.51),
+# mildly unequal spread by position (SD 522 to 643, Bartlett p = 0.17) that a weighted refit shows doesn't change the conclusions,
+# and no player with a standardised residual beyond ±3.
+# The injury model from week 4 shows no clear pattern in binned residuals, but underpredicts injury in the lowest and highest risk groups,
+# and the grouped fit test is borderline (p = 0.027 here, 0.061 in week 4, depending on the grouping).
+# No player is seriously influential in either model (largest Cook's distances 0.028 and 0.025), and none are data errors.
+# Removing the flagged players leaves the minutes model's conclusions unchanged, while the injury odds ratios grow but keep their direction and significance.
+# The 8-0 match halves the variance of goals scored when removed (1.99 to 1.00). Without it, the home and opponent rank effects on goals scored
+# fall to 1.71 and 1.034 and become borderline (p = 0.058 and 0.10), so it's kept but reported as a sensitivity check.
+# All players and matches are kept.
