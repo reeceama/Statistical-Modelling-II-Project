@@ -115,3 +115,40 @@ write.csv(aic_all_models, "outputs/week06/final/saema_poisson_model_aic_comparis
 
 # The final model for goals scored keeps home/away and opponent rank without the interaction,
 # supported by the likelihood ratio tests and AIC together.
+
+
+# ---- Sufia: 3. rate ratios with 95% CIs ----
+
+# ----- 3.1 Rate ratios -----
+
+# Exponentiating a coefficient gives a rate ratio, which multiplies the expected goals per match.
+# Holding opponent rank fixed, Ashford score about twice as many goals at home as away (RR 2.00, 95% CI 1.17 to 3.42).
+# Each place lower the opponent sits multiplies expected goals by 1.056 (95% CI 1.016 to 1.097).
+rate_ratios <- data.frame(
+  rate_ratio = exp(coef(goals_model)),
+  lower_95 = exp(confint.default(goals_model))[, 1],
+  upper_95 = exp(confint.default(goals_model))[, 2],
+  p_value = summary(goals_model)$coefficients[, 4]
+)
+round(rate_ratios, 3)
+write.csv(round(rate_ratios, 3), "outputs/week06/final/sufia_goals_rate_ratios.csv")
+
+# Profile likelihood CIs give almost the same intervals.
+exp(confint(goals_model))
+
+# Per 5 places lower, expected goals rise by about 31% (95% CI 9% to 59%).
+round(exp(5 * c(coef(goals_model)["opponent_rank"], confint.default(goals_model)["opponent_rank", ])), 3)
+
+
+# ----- 3.2 Predicted goals for example matches -----
+
+# Expected goals against the top (1), middle (12) and bottom (24) teams, home and away.
+# They go from about 0.43 away at the top team to about 3.0 at home against the bottom team.
+# With 46 matches, and the 8-0 home win against the bottom team, the CIs are wide.
+new_matches <- expand.grid(home_away = c("Home", "Away"), opponent_rank = c(1, 12, 24))
+pred <- predict(goals_model, newdata = new_matches, type = "link", se.fit = TRUE)
+new_matches$expected_goals <- round(exp(pred$fit), 2)
+new_matches$lower_95 <- round(exp(pred$fit - 1.96 * pred$se.fit), 2)
+new_matches$upper_95 <- round(exp(pred$fit + 1.96 * pred$se.fit), 2)
+new_matches
+write.csv(new_matches, "outputs/week06/final/sufia_goals_predictions.csv", row.names = FALSE)
