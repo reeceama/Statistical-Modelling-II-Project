@@ -181,3 +181,88 @@ range(fitted(injury_glm))
 # The binomial distribution and logit link suit the binary injury response.
 # Training load, previous injuries, age and position are all worth considering in the week 4 model.
 # These are associations, not causes, and the CIs assume players are independent, though they're grouped within teams (section 5).
+
+
+# ---- Saema: 4. goals as counts ----
+
+# ----- 4.1 Goal counts -----
+
+# 46 matches with no missing values. Goals scored range from 0 to 8, and goals conceded from 0 to 3.
+summary(match_data[, c("goals_scored", "goals_conceded")])
+colSums(is.na(match_data[, c("goals_scored", "goals_conceded")]))
+table(match_data$goals_scored)
+table(match_data$goals_conceded)
+
+
+# ----- 4.2 Mean vs variance -----
+
+# A Poisson distribution has variance equal to its mean, so a variance to mean ratio near 1 supports it.
+goals_summary <- data.frame(
+  outcome = c("goals_scored", "goals_conceded"),
+  n_matches = c(length(match_data$goals_scored), length(match_data$goals_conceded)),
+  min = c(min(match_data$goals_scored), min(match_data$goals_conceded)),
+  max = c(max(match_data$goals_scored), max(match_data$goals_conceded)),
+  mean = c(mean(match_data$goals_scored), mean(match_data$goals_conceded)),
+  variance = c(var(match_data$goals_scored), var(match_data$goals_conceded))
+) %>%
+  mutate(var_to_mean_ratio = round(variance / mean, 3), mean = round(mean, 3), variance = round(variance, 3))
+goals_summary
+write.csv(goals_summary, "outputs/week03/final/saema_goals_mean_variance.csv", row.names = FALSE)
+
+# Goals scored: mean 1.30, variance 1.99, ratio 1.53, so more spread than a Poisson expects.
+# This comes from the one 8 goal match. Without it the ratio is 0.86, slightly below 1.
+# Goals conceded: mean 0.83, variance 0.64, ratio 0.77, so less spread than a Poisson expects.
+# Neither ratio is far from 1 with only 46 matches, so Poisson is a reasonable start. Dispersion is tested formally in week 6.
+var(match_data$goals_scored[match_data$goals_scored < 8]) / mean(match_data$goals_scored[match_data$goals_scored < 8])
+
+
+# ----- 4.3 Observed counts vs a Poisson distribution -----
+
+# Compares the proportion of matches with each number of goals against Poisson(lambda = sample mean).
+build_poisson_df <- function(x, label) {
+  k_vals <- 0:max(x)
+  data.frame(
+    outcome = label,
+    goals = k_vals,
+    observed = as.numeric(table(factor(x, levels = k_vals))) / length(x),
+    poisson_expected = dpois(k_vals, lambda = mean(x))
+  )
+}
+
+dist_df <- bind_rows(
+  build_poisson_df(match_data$goals_scored, "Goals Scored"),
+  build_poisson_df(match_data$goals_conceded, "Goals Conceded")
+)
+data.frame(dist_df[, 1:2], observed_matches = 46 * dist_df$observed,
+           expected_matches = round(46 * dist_df$poisson_expected, 1))
+
+# Goals scored follow the Poisson shape closely for 0 to 3 goals (14, 15, 11 and 5 matches against 12.5, 16.3, 10.6 and 4.6 expected),
+# but the 8 goal match is far beyond what a Poisson with mean 1.3 expects.
+# Goals conceded have more 1s (22 against 16.6) and fewer 0s (17 against 20.1) than expected, which matches the underdispersion.
+poisson_fit_plot <- ggplot(dist_df, aes(x = goals)) +
+  geom_col(aes(y = observed), fill = "#4C78A8", alpha = 0.8, width = 0.7) +
+  geom_line(aes(y = poisson_expected), color = "#E45756", linewidth = 1) +
+  geom_point(aes(y = poisson_expected), color = "#E45756", size = 2.5) +
+  facet_wrap(~ outcome, scales = "free_x") +
+  scale_x_continuous(breaks = 0:10) +
+  labs(
+    title = "Observed goal distributions vs Poisson fit",
+    subtitle = "Bars = observed proportion of matches | Red line = Poisson(lambda = sample mean)",
+    x = "Number of goals",
+    y = "Proportion of matches"
+  ) +
+  theme_minimal()
+ggsave("outputs/week03/final/saema_goals_poisson_fit.png", poisson_fit_plot, width = 9, height = 5.5, dpi = 300)
+
+
+# ----- 4.4 Null Poisson GLMs -----
+
+# Intercept-only Poisson GLMs with log link. exp(intercept) equals the sample mean (1.30 and 0.83),
+# which confirms the log link maps the linear predictor back to the mean number of goals.
+m_scored_null <- glm(goals_scored ~ 1, family = poisson(link = "log"), data = match_data)
+m_conceded_null <- glm(goals_conceded ~ 1, family = poisson(link = "log"), data = match_data)
+exp(coef(m_scored_null))
+exp(coef(m_conceded_null))
+
+# Goals scored and conceded are non-negative whole numbers, so a Poisson GLM suits them better than a linear model,
+# which could predict negative goals and assumes constant variance. The log link keeps predicted goals above 0.
