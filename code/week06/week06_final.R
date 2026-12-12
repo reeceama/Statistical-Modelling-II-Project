@@ -152,3 +152,45 @@ new_matches$lower_95 <- round(exp(pred$fit - 1.96 * pred$se.fit), 2)
 new_matches$upper_95 <- round(exp(pred$fit + 1.96 * pred$se.fit), 2)
 new_matches
 write.csv(new_matches, "outputs/week06/final/sufia_goals_predictions.csv", row.names = FALSE)
+
+
+# ---- Summer: 4. goodness of fit and overdispersion ----
+
+# ----- 4.1 Deviance and Pearson dispersion -----
+
+# The residual deviance is 49.8 on 43 df (deviance / df 1.16, p = 0.22), so there's no evidence of poor fit.
+residual_deviance <- deviance(goals_model)
+residual_df <- df.residual(goals_model)
+deviance_ratio <- residual_deviance / residual_df
+pchisq(residual_deviance, residual_df, lower.tail = FALSE)
+
+# The Pearson dispersion is 0.99, very close to 1, so there's no sign of overdispersion.
+# The raw variance (1.99) was above the mean (1.30), but home/away and opponent rank explain that extra spread.
+pearson_ratio <- sum(residuals(goals_model, type = "pearson")^2) / residual_df
+
+dispersion_results <- data.frame(
+  diagnostic = c("Residual deviance", "Residual degrees of freedom", "Deviance divided by df", "Pearson dispersion"),
+  value = c(residual_deviance, residual_df, deviance_ratio, pearson_ratio)
+)
+dispersion_results
+write.csv(dispersion_results, "outputs/week06/final/summer_dispersion_results.csv", row.names = FALSE)
+
+
+# ----- 4.2 Quasi-Poisson comparison -----
+
+# A quasi-Poisson model estimates the dispersion instead of fixing it at 1. It gives 0.99,
+# with the same estimates and almost the same standard errors, so the standard Poisson model is kept.
+quasi_model <- update(goals_model, family = quasipoisson(link = "log"))
+summary(quasi_model)
+
+model_comparison <- data.frame(
+  predictor = names(coef(goals_model)),
+  poisson_estimate = as.numeric(coef(goals_model)),
+  poisson_se = sqrt(diag(vcov(goals_model))),
+  quasi_estimate = as.numeric(coef(quasi_model)),
+  quasi_se = sqrt(diag(vcov(quasi_model)))
+)
+model_comparison
+write.csv(model_comparison, "outputs/week06/final/summer_poisson_comparison.csv", row.names = FALSE)
+
+# These checks don't show every assumption holds. Week 10 compares a negative binomial model and checks for excess zeros.
