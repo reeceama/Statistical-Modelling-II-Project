@@ -79,3 +79,39 @@ ggsave("outputs/week06/final/sabrina_poisson_fitted.png", poisson_plot, width = 
 # The model assumes matches are independent, mean equals variance given the predictors,
 # and a straight-line relationship between opponent rank and log expected goals.
 # The 8-0 match from week 5 is kept, as there's no reason to treat it as an error.
+
+
+# ---- Saema: 2. model selection ----
+
+# ----- 2.1 The interaction -----
+
+# Does the home advantage depend on the opponent's rank?
+# Adding the interaction doesn't improve the fit (deviance falls by 0.36, p = 0.55), and AIC rises from 133.4 to 135.1,
+# so the interaction is dropped.
+poisson_full <- glm(goals_scored ~ home_away * opponent_rank, family = poisson(link = "log"), data = match_data)
+summary(poisson_full)
+interaction_test <- anova(goals_model, poisson_full, test = "Chisq")
+interaction_test
+write.csv(as.data.frame(interaction_test), "outputs/week06/final/saema_poisson_interaction_likelihood_ratio_test.csv")
+
+
+# ----- 2.2 The main effects -----
+
+# Removing either term makes the fit significantly worse: home/away p = 0.009, opponent rank p = 0.004. Both are kept.
+main_effect_tests <- drop1(goals_model, test = "Chisq")
+main_effect_tests
+write.csv(as.data.frame(main_effect_tests), "outputs/week06/final/saema_poisson_additive_main_effect_tests.csv")
+
+# Together the two terms improve on the null model (deviance falls by 15.1 on 2 df, p < 0.001).
+poisson_null <- glm(goals_scored ~ 1, family = poisson(link = "log"), data = match_data)
+null_additive_test <- anova(poisson_null, goals_model, test = "Chisq")
+null_additive_test
+write.csv(as.data.frame(null_additive_test), "outputs/week06/final/saema_poisson_null_vs_additive_test.csv")
+
+# AIC: 144.5 (null), 133.4 (main effects), 135.1 (with interaction). The main effects model has the lowest AIC.
+aic_all_models <- AIC(poisson_null, goals_model, poisson_full)
+aic_all_models
+write.csv(aic_all_models, "outputs/week06/final/saema_poisson_model_aic_comparison.csv")
+
+# The final model for goals scored keeps home/away and opponent rank without the interaction,
+# supported by the likelihood ratio tests and AIC together.
