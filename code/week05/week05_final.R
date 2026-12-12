@@ -312,3 +312,109 @@ write.csv(top_injury_table, "outputs/week05/final/reece_injury_influential.csv")
 # Removing it also makes the home and opponent rank effects on goals scored borderline (p = 0.058 and 0.10), so the goals results should be read with caution.
 # No player is seriously influential in either model, as the largest Cook's distances are only 0.028 and 0.025.
 # The players that stand out are mostly backup goalkeepers and players at the 3960 minute cap in the minutes model, and unexpected injuries in the injury model.
+
+
+# ---- Sabrina: 5. sensitivity to the influential players ----
+
+# ----- 5.1 Refit without the flagged players -----
+
+# Both models are refitted without the players above the 4/n Cook's distance cut-off in section 3,
+# keeping the same predictors so any change comes from removing those players.
+linear_refit <- update(linear_model, data = player_data[linear_cooks <= 4 / n_players, ])
+logistic_refit <- update(logistic_model, data = player_data[logistic_cooks <= 4 / n_players, ])
+c(linear = nobs(linear_refit), logistic = nobs(logistic_refit))
+
+
+# ----- 5.2 Compare the estimates -----
+
+# Estimates, 95% Wald CIs and p-values before and after, and whether any effect changes direction or significance.
+# Logistic results are given as odds ratios.
+compare_models <- function(original, refitted, odds_ratio = FALSE) {
+  crit <- function(m) if (inherits(m, "glm")) qnorm(0.975) else qt(0.975, df.residual(m))
+  o <- coef(summary(original))
+  r <- coef(summary(refitted))
+  out <- data.frame(
+    term = rownames(o),
+    original_estimate = o[, 1], original_lower_95 = o[, 1] - crit(original) * o[, 2],
+    original_upper_95 = o[, 1] + crit(original) * o[, 2], original_p_value = o[, 4],
+    refitted_estimate = r[, 1], refitted_lower_95 = r[, 1] - crit(refitted) * r[, 2],
+    refitted_upper_95 = r[, 1] + crit(refitted) * r[, 2], refitted_p_value = r[, 4],
+    direction_changed = sign(o[, 1]) != sign(r[, 1]),
+    significance_changed = (o[, 4] < 0.05) != (r[, 4] < 0.05),
+    row.names = NULL
+  )
+  if (odds_ratio) {
+    cols <- grep("estimate|lower|upper", names(out))
+    out[cols] <- exp(out[cols])
+  }
+  out$percentage_change <- 100 * (out$refitted_estimate - out$original_estimate) / abs(out$original_estimate)
+  out
+}
+
+# Minutes played: no effect changes direction or significance. The training load effect falls from 144 to 115 minutes
+# per level (95% CI 70 to 160), and the position effects grow by 8 to 18%.
+linear_comparison <- compare_models(linear_model, linear_refit)
+linear_comparison
+write.csv(linear_comparison, "outputs/week05/final/sabrina_linear_sensitivity.csv", row.names = FALSE)
+
+# Injury: no effect changes direction or significance, but the odds ratios grow a lot:
+# age 1.11 to 1.27, training load 1.38 to 2.49, and previous injuries 1.67 to 2.75.
+# 48 of the 51 removed players were unexpected injuries, so removing them leaves mostly the injuries the model already explains.
+logistic_comparison <- compare_models(logistic_model, logistic_refit, odds_ratio = TRUE)
+logistic_comparison
+write.csv(logistic_comparison, "outputs/week05/final/sabrina_logistic_sensitivity.csv", row.names = FALSE)
+
+
+# ----- 5.3 Fit summaries -----
+
+# Minutes played: R^2 rises from 0.28 to 0.33 and the residual SE falls from 604 to 547 minutes.
+# Injury: the injury rate falls from 18.5% to 11.8%, and the residual deviance from 539.3 to 288.8.
+# The models are fitted to different data, so these numbers describe the change rather than show one model is better.
+data.frame(
+  model = c("Original", "Without flagged players"),
+  observations = c(nobs(linear_model), nobs(linear_refit)),
+  r_squared = c(summary(linear_model)$r.squared, summary(linear_refit)$r.squared),
+  residual_standard_error = c(sigma(linear_model), sigma(linear_refit))
+)
+data.frame(
+  model = c("Original", "Without flagged players"),
+  observations = c(nobs(logistic_model), nobs(logistic_refit)),
+  observed_injury_rate = c(mean(logistic_model$y), mean(logistic_refit$y)),
+  residual_deviance = c(deviance(logistic_model), deviance(logistic_refit))
+)
+
+
+# ----- 5.4 Plot of the estimates before and after -----
+
+# Each predictor's estimate and 95% CI in the original model (blue) and the refitted model (red), intercepts left out.
+plot_sensitivity <- function(results, title, x_label, reference) {
+  results <- results[results$term != "(Intercept)", ]
+  labels <- sub("^position", "Position: ", results$term)
+  labels[labels == "training_load"] <- "Training load"
+  labels[labels == "prev_injuries"] <- "Previous injuries"
+  labels[labels == "age"] <- "Age"
+  y <- rev(seq_len(nrow(results)))
+  x_limits <- range(results[, c("original_lower_95", "original_upper_95", "refitted_lower_95", "refitted_upper_95")], reference)
+  plot(results$original_estimate, y + 0.12, xlim = x_limits, ylim = c(0.5, nrow(results) + 0.5), yaxt = "n",
+       pch = 16, col = "steelblue", main = title, xlab = x_label, ylab = "", cex.main = 1.1, cex.lab = 0.9, cex.axis = 0.9)
+  axis(2, at = y, labels = labels, las = 1, cex.axis = 0.85)
+  abline(v = reference, col = "grey50", lty = 2)
+  segments(results$original_lower_95, y + 0.12, results$original_upper_95, y + 0.12, col = "steelblue", lwd = 2)
+  points(results$refitted_estimate, y - 0.12, pch = 17, col = "firebrick")
+  segments(results$refitted_lower_95, y - 0.12, results$refitted_upper_95, y - 0.12, col = "firebrick", lwd = 2)
+}
+
+png("outputs/week05/final/sabrina_sensitivity_comparison.png", width = 2000, height = 900, res = 120)
+layout(matrix(c(1, 2, 3, 3), nrow = 2, byrow = TRUE), heights = c(5, 0.7))
+par(mar = c(5, 8, 4, 2))
+plot_sensitivity(linear_comparison, "Linear model sensitivity", "Estimated effect on minutes played", reference = 0)
+plot_sensitivity(logistic_comparison, "Logistic model sensitivity", "Odds ratio for injury", reference = 1)
+par(mar = c(0, 0, 0, 0))
+plot.new()
+legend("center", legend = c("Original model", "Refitted model"), col = c("steelblue", "firebrick"),
+       pch = c(16, 17), lwd = 2, horiz = TRUE, bty = "n")
+dev.off()
+
+# The minutes played model is robust: the same effects, with sizes changing by up to 20%.
+# The injury model keeps the same directions and significance, but its odds ratios are sensitive to the removed players.
+# The removed players are genuine outcomes, not errors, so the original models are kept as the main analyses.
