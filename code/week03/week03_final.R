@@ -1,6 +1,11 @@
 # Week 03 — Introduction to GLMs
-# Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name: what it does ----
+#
+# 1. Variable map: the type of every variable and whether it could be a response or a predictor.
+# 2. Minutes played as a normal GLM, and whether a normal distribution suits it.
+# 3. Injured as a binomial GLM with logit link, and injury rates with 95% CIs by player characteristics.
+# 4. Goals scored and conceded as counts: mean vs variance, and observed counts vs a Poisson distribution.
+# 5. Players grouped within teams: team sizes, team differences in injury and minutes, and the match data structure.
+# The overall conclusion at the end summarises the findings.
 
 source("code/setup.R")
 library(dplyr)
@@ -345,3 +350,15 @@ sum(player_data$team == "Ashford United")
 
 # Players are grouped within teams, so they may not be fully independent, but the team effect is weak (ICC about 0.02).
 # Treating players as independent is fine for weeks 4 to 6, and team is allowed for later with a random intercept (week 11).
+
+
+# ---- Overall conclusion ----
+
+# Each response has a natural GLM: normal for minutes played, binomial with logit link for injured, and Poisson with log link for goals.
+# The normal GLM for minutes played reproduces the week 2 linear model exactly (AIC 9707.8, R^2 0.28).
+# 18.5% of players were injured (95% CI 15.6% to 21.8%). Unadjusted injury rates rise with training load, previous injuries and age,
+# and each extra training load level is associated with 42% higher odds of injury on its own (OR 1.42, 95% CI 1.16 to 1.75).
+# Goals scored (variance to mean ratio 1.53, or 0.86 without the one 8 goal match) and conceded (0.77) are close enough to Poisson to start with,
+# and dispersion is tested in week 6.
+# Teams differ little in minutes played (ANOVA p = 0.053, ICC about 0.02) or injury (p = 0.31),
+# so players are treated as independent until the mixed models in week 11.
