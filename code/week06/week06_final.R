@@ -1,6 +1,11 @@
 # Week 06 — Poisson regression
-# Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name: what it does ----
+#
+# 1. Poisson model for goals scored with home/away and opponent rank, and a plot of the fitted goals.
+# 2. Model selection: the home/away × opponent rank interaction and each main term.
+# 3. Rate ratios with 95% CIs, and predicted goals for example matches.
+# 4. Goodness of fit and overdispersion: deviance / df, Pearson dispersion and a quasi-Poisson comparison.
+# 5. The same model for goals conceded.
+# The overall conclusion at the end summarises the findings.
 
 source("code/setup.R")
 library(dplyr)
@@ -265,3 +270,16 @@ round(cbind(poisson_se = sqrt(diag(vcov(conceded_model))), quasi_se = sqrt(diag(
 # Ashford concede about half as many goals at home, and fewer against weaker opponents.
 # This mirrors goals scored, where they score about twice as many at home and more against weaker opponents.
 # Goals conceded are underdispersed, so the Poisson intervals are wider than they need to be.
+
+
+# ---- Overall conclusion ----
+
+# Goals scored are modelled with a Poisson GLM with home/away and opponent rank. The interaction isn't needed (p = 0.55),
+# and both main effects are (p = 0.009 and 0.004), with the lowest AIC (133.4).
+# Ashford score about twice as many goals at home (RR 2.00, 95% CI 1.17 to 3.42), and about 5.6% more per place lower
+# the opponent sits (RR 1.056, 1.016 to 1.097), from about 0.4 expected goals away at the top team to 3.0 at home against the bottom team.
+# The model fits adequately (deviance p = 0.22) with no overdispersion (Pearson dispersion 0.99), so quasi-Poisson isn't needed.
+# Goals conceded mirror this: about half as many at home (RR 0.52, 0.26 to 1.00) and fewer against weaker teams (RR 0.95, 0.91 to 0.99).
+# They're underdispersed (0.57), so their Poisson CIs are conservative.
+# All results rest on 46 matches, and the 8-0 home win against the bottom team affects the goals scored estimates. Without it the home and rank effects
+# become borderline (week 5, section 4.1).
