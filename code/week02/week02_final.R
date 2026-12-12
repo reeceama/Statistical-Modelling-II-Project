@@ -1,8 +1,8 @@
 # Week 02 — Exploration and normal linear regression
 #
 # 1. Variable types, match data exploration, and linear models for previous injuries and for goals.
-# 2. Player data checks, summaries and plots, and a starting linear model for minutes played.
-# 3. Injury rates by age, training load, previous injuries, position and team.
+# 2. Injury rates by age, training load, previous injuries, position and team.
+# 3. Player data checks, summaries and plots, and a starting linear model for minutes played.
 # 4. Model selection for minutes played, and the final model with 95% CIs.
 # 5. Diagnostics for the final model: residuals, normality, leverage and Cook's distance.
 # The overall conclusion at the end summarises the findings.
@@ -99,7 +99,6 @@ ggsave("outputs/week02/final/sufia_minutes_vs_prev_injuries.png", plot6, width =
 
 # ----- 1.4 Simple linear regression: minutes played and previous injuries -----
 
-# Summer's part, placed here because it fits with this regression.
 # Average minutes played for each number of previous injuries. They range from about 2470 to 2750 with no steady trend.
 # The highest is for 3 previous injuries, which only 39 players have.
 aggregate(minutes_played ~ prev_injuries, data = player_data, FUN = mean)
@@ -123,56 +122,7 @@ summary(model_match)
 confint(model_match)
 
 
-# ---- Saema: 2. exploration and linear model for minutes played ----
-
-# ----- 2.1 Checking the data -----
-
-# Size of both datasets: 620 players and 46 matches.
-dim(player_data)
-dim(match_data)
-
-# Missing values. Neither dataset has any.
-colSums(is.na(player_data))
-colSums(is.na(match_data))
-
-
-# ----- 2.2 Summary statistics for the numerical variables -----
-
-numerical_variables <- c("age", "minutes_played", "training_load", "prev_injuries", "bmi")
-
-# Standard deviations of the numerical variables.
-sapply(player_data[numerical_variables], sd)
-
-
-# ----- 2.3 Plots of the player data -----
-
-# Minutes played by position. Goalkeepers play the most (median 3442 minutes) and forwards the least (2135).
-png("outputs/week02/final/saema_minutes_by_position_boxplot.png", width = 900, height = 600, res = 120)
-boxplot(minutes_played ~ position, data = player_data, main = "Minutes Played by Position",
-        xlab = "Playing Position", ylab = "Minutes Played", col = "lightblue")
-dev.off()
-
-# Age against minutes played, with a linear trend line.
-# There's no trend (correlation -0.02), which agrees with age being dropped in section 4.
-png("outputs/week02/final/saema_age_vs_minutes_scatterplot.png", width = 900, height = 600, res = 120)
-plot(player_data$age, player_data$minutes_played, main = "Age vs Minutes Played",
-     xlab = "Age (years)", ylab = "Minutes Played", pch = 19, col = "steelblue")
-abline(lm(minutes_played ~ age, data = player_data), col = "red", lwd = 2)
-dev.off()
-
-
-# ----- 2.4 Normal linear regression -----
-
-# How are age, training load, previous injuries and playing position associated with minutes played?
-# This is a starting model. Section 4 adds BMI and selects which variables to keep.
-starting_model <- lm(minutes_played ~ age + training_load + prev_injuries + position, data = player_data)
-summary(starting_model)
-
-# 95% confidence intervals for the coefficients.
-confint(starting_model)
-
-
-# ---- Summer: 3. injury rates by player characteristics ----
+# ---- Summer: 2. injury rates by player characteristics ----
 
 # A separate copy of the data for the injury analysis, with injury as a number.
 injury_data <- player_data
@@ -183,7 +133,7 @@ stopifnot(all(injury_data$injured %in% c(0, 1)))
 100 * mean(injury_data$injured)
 
 
-# ----- 3.1 Injury rates by group -----
+# ----- 2.1 Injury rates by group -----
 
 # Age groups.
 injury_data$age_group <- cut(
@@ -206,7 +156,7 @@ position_rates
 team_rates
 
 
-# ----- 3.2 Plots of injury rates -----
+# ----- 2.2 Plots of injury rates -----
 
 png("outputs/week02/final/summer_injury_rate_by_training_load.png", width = 900, height = 600, res = 120)
 barplot(training_rates$injured, names.arg = training_rates$training_load, main = "Injury Rate by Training Load",
@@ -243,6 +193,55 @@ dev.off()
 # Some teams have fewer than 5 expected injuries, so the p-value is simulated rather than taken from the chi-squared distribution.
 set.seed(1)
 chisq.test(table(injury_data$team, injury_data$injured), simulate.p.value = TRUE, B = 10000)
+
+
+# ---- Saema: 3. exploration and linear model for minutes played ----
+
+# ----- 3.1 Checking the data -----
+
+# Size of both datasets: 620 players and 46 matches.
+dim(player_data)
+dim(match_data)
+
+# Missing values. Neither dataset has any.
+colSums(is.na(player_data))
+colSums(is.na(match_data))
+
+
+# ----- 3.2 Summary statistics for the numerical variables -----
+
+numerical_variables <- c("age", "minutes_played", "training_load", "prev_injuries", "bmi")
+
+# Standard deviations of the numerical variables.
+sapply(player_data[numerical_variables], sd)
+
+
+# ----- 3.3 Plots of the player data -----
+
+# Minutes played by position. Goalkeepers play the most (median 3442 minutes) and forwards the least (2135).
+png("outputs/week02/final/saema_minutes_by_position_boxplot.png", width = 900, height = 600, res = 120)
+boxplot(minutes_played ~ position, data = player_data, main = "Minutes Played by Position",
+        xlab = "Playing Position", ylab = "Minutes Played", col = "lightblue")
+dev.off()
+
+# Age against minutes played, with a linear trend line.
+# There's no trend (correlation -0.02), which agrees with age being dropped in section 4.
+png("outputs/week02/final/saema_age_vs_minutes_scatterplot.png", width = 900, height = 600, res = 120)
+plot(player_data$age, player_data$minutes_played, main = "Age vs Minutes Played",
+     xlab = "Age (years)", ylab = "Minutes Played", pch = 19, col = "steelblue")
+abline(lm(minutes_played ~ age, data = player_data), col = "red", lwd = 2)
+dev.off()
+
+
+# ----- 3.4 Normal linear regression -----
+
+# How are age, training load, previous injuries and playing position associated with minutes played?
+# This is a starting model. Section 4 adds BMI and selects which variables to keep.
+starting_model <- lm(minutes_played ~ age + training_load + prev_injuries + position, data = player_data)
+summary(starting_model)
+
+# 95% confidence intervals for the coefficients.
+confint(starting_model)
 
 
 # ---- Reece: 4. linear model for minutes played ----
