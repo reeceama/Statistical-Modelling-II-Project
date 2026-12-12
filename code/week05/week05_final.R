@@ -168,3 +168,62 @@ round(hl_table, 2)
 hl_stat <- sum((hl_table$observed - hl_table$expected)^2 / (hl_table$expected * (1 - hl_table$expected / hl_table$n)))
 hl_stat
 pchisq(hl_stat, df = 8, lower.tail = FALSE)
+
+
+# ---- Summer: 3. leverage and Cook's distance ----
+
+# Leverage measures how unusual a player's predictor values are, and Cook's distance how much the fitted model
+# changes if that player is removed. The cut-offs 2p/n for leverage and 4/n for Cook's distance are screening
+# guides for players to look at, not rules for removing them.
+n_players <- nrow(player_data)
+
+# ----- 3.1 Injury model -----
+
+logistic_leverage <- hatvalues(logistic_model)
+logistic_cooks <- cooks.distance(logistic_model)
+summary(logistic_leverage)
+summary(logistic_cooks)
+
+# 54 players have leverage above 2p/n and 51 have Cook's distance above 4/n.
+sum(logistic_leverage > 2 * length(coef(logistic_model)) / n_players)
+sum(logistic_cooks > 4 / n_players)
+
+logistic_influence <- data.frame(player_row = 1:n_players, leverage = logistic_leverage, cooks_distance = logistic_cooks)
+head(logistic_influence[order(-logistic_influence$cooks_distance), ], 5)
+write.csv(logistic_influence, "outputs/week05/final/summer_logistic_influence.csv", row.names = FALSE)
+
+
+# ----- 3.2 Minutes played model -----
+
+linear_leverage <- hatvalues(linear_model)
+linear_cooks <- cooks.distance(linear_model)
+summary(linear_leverage)
+summary(linear_cooks)
+
+# 62 players have leverage above 2p/n and 28 have Cook's distance above 4/n.
+sum(linear_leverage > 2 * length(coef(linear_model)) / n_players)
+sum(linear_cooks > 4 / n_players)
+
+linear_influence <- data.frame(player_row = 1:n_players, leverage = linear_leverage, cooks_distance = linear_cooks)
+head(linear_influence[order(-linear_influence$cooks_distance), ], 5)
+write.csv(linear_influence, "outputs/week05/final/summer_linear_influence.csv", row.names = FALSE)
+
+
+# ----- 3.3 Cook's distance plots -----
+
+png("outputs/week05/final/summer_logistic_cooks.png", width = 1200, height = 800, res = 120)
+plot(logistic_cooks, type = "h", col = "steelblue", main = "Cook's Distance - Logistic Regression",
+     xlab = "Observation Index", ylab = "Cook's Distance")
+abline(h = 4 / n_players, col = "red", lty = 2)
+dev.off()
+
+png("outputs/week05/final/summer_linear_cooks.png", width = 1200, height = 800, res = 120)
+plot(linear_cooks, type = "h", col = "steelblue", main = "Cook's Distance - Linear Regression",
+     xlab = "Observation Index", ylab = "Cook's Distance")
+abline(h = 4 / n_players, col = "red", lty = 2)
+dev.off()
+
+# The five most influential players are rows 531, 43, 297, 466 and 40 in the minutes model,
+# and rows 238, 281, 546, 169 and 101 in the injury model, with no overlap.
+# The models have different responses and predictors, so different players influence them.
+# Section 4 looks at who these players are, and section 5 checks whether removing them changes the conclusions.
