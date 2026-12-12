@@ -266,3 +266,82 @@ exp(coef(m_conceded_null))
 
 # Goals scored and conceded are non-negative whole numbers, so a Poisson GLM suits them better than a linear model,
 # which could predict negative goals and assumes constant variance. The log link keeps predicted goals above 0.
+
+
+# ---- Sufia: 5. players grouped within teams ----
+
+# ----- 5.1 Team sizes -----
+
+# 620 players in 24 teams, with 24 to 28 players each.
+nlevels(player_data$team)
+players_per_team <- table(player_data$team)
+summary(as.numeric(players_per_team))
+
+team_position <- table(player_data$team, player_data$position)
+team_position
+write.csv(as.data.frame.matrix(team_position), "outputs/week03/final/sufia_team_position_counts.csv")
+
+
+# ----- 5.2 Injury and minutes by team -----
+
+# Team injury rates range from 8% to 44%, and team mean minutes from about 2040 to 2800.
+team_summary <- data.frame(
+  team = levels(player_data$team),
+  players = as.numeric(players_per_team),
+  injury_rate = round(as.numeric(tapply(player_data$injured, player_data$team, mean)), 3),
+  mean_minutes = round(as.numeric(tapply(player_data$minutes_played, player_data$team, mean)), 1)
+)
+team_summary <- team_summary[order(team_summary$injury_rate), ]
+team_summary
+write.csv(team_summary, "outputs/week03/final/sufia_team_summary.csv", row.names = FALSE)
+
+png("outputs/week03/final/sufia_injury_rate_by_team.png", width = 900, height = 900, res = 120)
+par(mar = c(5, 9, 3, 1))
+bar_pos <- barplot(team_summary$injury_rate, names.arg = NA, horiz = TRUE, xlim = c(0, 0.5),
+                   main = "Injury rate by team", xlab = "Proportion of players injured")
+mtext(team_summary$team, side = 2, at = bar_pos, las = 1, line = 0.5, cex = 0.65)
+abline(v = mean(player_data$injured), lty = 2)
+dev.off()
+
+png("outputs/week03/final/sufia_minutes_by_team.png", width = 900, height = 900, res = 120)
+par(mar = c(5, 9, 3, 1))
+team_order <- reorder(player_data$team, player_data$minutes_played, FUN = median)
+boxplot(player_data$minutes_played ~ team_order, horizontal = TRUE, names = rep("", nlevels(team_order)),
+        main = "Minutes played by team", xlab = "Minutes played over the season", ylab = "")
+mtext(levels(team_order), side = 2, at = 1:nlevels(team_order), las = 1, line = 0.5, cex = 0.65)
+abline(v = mean(player_data$minutes_played), lty = 2)
+dev.off()
+
+
+# ----- 5.3 How much do teams differ? -----
+
+# One-way ANOVA of minutes played by team: p = 0.053, so the team differences are borderline.
+team_aov <- anova(lm(minutes_played ~ team, data = player_data))
+team_aov
+
+# The intraclass correlation (ICC) is the share of the variation in minutes that lies between teams.
+# It's about 0.02, so players in the same team are only slightly more alike than players in different teams.
+ms_between <- team_aov["team", "Mean Sq"]
+ms_within <- team_aov["Residuals", "Mean Sq"]
+n_i <- as.numeric(players_per_team)
+n0 <- (sum(n_i) - sum(n_i^2) / sum(n_i)) / (length(n_i) - 1)
+(ms_between - ms_within) / (ms_between + (n0 - 1) * ms_within)
+
+# Chi-squared test of injury by team: p = 0.31, so no evidence that injury rates differ between teams.
+# 15 expected counts are below 5, so the p-value is approximate.
+team_injury_test <- chisq.test(table(player_data$team, player_data$injured))
+team_injury_test
+sum(team_injury_test$expected < 5)
+
+
+# ----- 5.4 Match data structure -----
+
+# 46 Ashford matches: each of the other 23 teams home and away. Rank 9 is missing from opponent_rank because Ashford are 9th.
+nrow(match_data)
+table(match_data$home_away)
+table(match_data$opponent_rank)
+setdiff(1:24, match_data$opponent_rank)
+sum(player_data$team == "Ashford United")
+
+# Players are grouped within teams, so they may not be fully independent, but the team effect is weak (ICC about 0.02).
+# Treating players as independent is fine for weeks 4 to 6, and team is allowed for later with a random intercept (week 11).
