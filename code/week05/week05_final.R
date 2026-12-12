@@ -63,3 +63,108 @@ large_residual_rows <- which(abs(diagnostics$standardised_residual) > 3)
 large_residual_rows
 flagged_residuals <- data.frame(row_number = large_residual_rows, diagnostics[large_residual_rows, ])
 write.csv(flagged_residuals, "outputs/week05/final/saema_large_standardised_residuals.csv", row.names = FALSE)
+
+
+
+
+# ---- Sufia: 2. residuals for the injury model ----
+
+# ----- 2.1 Deviance and Pearson residuals -----
+
+# Fitted injury probabilities range from 3% to 69%, with a median of 15%.
+fitted_p <- fitted(logistic_model)
+summary(fitted_p)
+
+# The sum of squared deviance residuals is the residual deviance (539.3), and of Pearson residuals the Pearson statistic (656.0).
+# 26 deviance and 50 Pearson residuals are beyond ±2.
+dev_res <- residuals(logistic_model, type = "deviance")
+pear_res <- residuals(logistic_model, type = "pearson")
+sum(dev_res^2)
+sum(pear_res^2)
+sum(abs(dev_res) > 2)
+sum(abs(pear_res) > 2)
+
+# The residuals form two bands, injured players above and uninjured below, which is normal for a binary response.
+# The large positive residuals are injured players the model gave a low risk to.
+png("outputs/week05/final/sufia_logistic_residuals.png", width = 1100, height = 550, res = 120)
+par(mfrow = c(1, 2))
+plot(fitted_p, dev_res, col = ifelse(player_data$injured == 1, "red", "grey40"), pch = 16, cex = 0.7,
+     xlab = "Fitted probability of injury", ylab = "Deviance residual", main = "Deviance residuals")
+abline(h = c(-2, 0, 2), lty = c(2, 1, 2))
+plot(fitted_p, pear_res, col = ifelse(player_data$injured == 1, "red", "grey40"), pch = 16, cex = 0.7,
+     xlab = "Fitted probability of injury", ylab = "Pearson residual", main = "Pearson residuals")
+abline(h = c(-2, 0, 2), lty = c(2, 1, 2))
+legend("topright", legend = c("Injured", "Not injured"), col = c("red", "grey40"), pch = 16, cex = 0.7, bty = "n")
+dev.off()
+
+
+# ----- 2.2 Binned residual plot -----
+
+# Single 0/1 residuals are hard to read, so players are put into 20 bins of 31 by fitted risk,
+# and each bin's average residual (observed minus fitted) is plotted with a band of ±2 standard errors.
+# About 95% of bins should fall inside the band if the model fits.
+raw_res <- player_data$injured - fitted_p
+bin <- cut(rank(fitted_p, ties.method = "first"), breaks = 20, labels = FALSE)
+binned <- data.frame(
+  n = as.numeric(tapply(raw_res, bin, length)),
+  mean_fitted = as.numeric(tapply(fitted_p, bin, mean)),
+  observed = as.numeric(tapply(player_data$injured, bin, mean)),
+  mean_resid = as.numeric(tapply(raw_res, bin, mean))
+)
+binned$se_band <- 2 * sqrt(as.numeric(tapply(fitted_p * (1 - fitted_p), bin, sum))) / binned$n
+round(binned, 3)
+write.csv(round(binned, 3), "outputs/week05/final/sufia_binned_residuals.csv", row.names = FALSE)
+
+# 1 of the 20 bins is outside the band, about the 1 expected by chance. It's the lowest risk bin,
+# where 13% were injured against 4.5% predicted, the same underprediction found in week 4.
+sum(abs(binned$mean_resid) > binned$se_band)
+
+png("outputs/week05/final/sufia_binned_residual_plot.png", width = 900, height = 600, res = 120)
+plot(binned$mean_fitted, binned$mean_resid, pch = 16, ylim = range(c(-binned$se_band, binned$se_band, binned$mean_resid)),
+     xlab = "Average fitted probability (bin)", ylab = "Average residual (bin)", main = "Binned residual plot: injury model")
+lines(binned$mean_fitted, binned$se_band, lty = 2, col = "grey40")
+lines(binned$mean_fitted, -binned$se_band, lty = 2, col = "grey40")
+abline(h = 0)
+dev.off()
+
+
+# ----- 2.3 Binned residuals by predictor -----
+
+# The same idea against each predictor, in 10 bins. A pattern here would suggest the predictor needs a different form.
+# 1 of 10 bins is outside the band for age and for training load, and none for previous injuries, so no predictor shows a clear pattern.
+binned_by <- function(x, label) {
+  b <- cut(rank(x, ties.method = "first"), breaks = 10, labels = FALSE)
+  mx <- tapply(x, b, mean)
+  mr <- tapply(raw_res, b, mean)
+  band <- 2 * sqrt(tapply(fitted_p * (1 - fitted_p), b, sum)) / tapply(raw_res, b, length)
+  plot(mx, mr, pch = 16, ylim = range(c(-band, band, mr)), xlab = label, ylab = "Average residual", main = label)
+  lines(mx, band, lty = 2, col = "grey40")
+  lines(mx, -band, lty = 2, col = "grey40")
+  abline(h = 0)
+  sum(abs(mr) > band)
+}
+png("outputs/week05/final/sufia_binned_residuals_by_predictor.png", width = 1200, height = 450, res = 120)
+par(mfrow = c(1, 3))
+outside <- c(age = binned_by(player_data$age, "Age"),
+             training_load = binned_by(player_data$training_load, "Training load"),
+             prev_injuries = binned_by(player_data$prev_injuries, "Previous injuries"))
+dev.off()
+outside
+
+
+# ----- 2.4 Grouped goodness of fit -----
+
+# Observed and expected injuries in 10 groups of 62 players by fitted risk, as in week 4.
+# The statistic is 17.3 on 8 df (p = 0.027). Week 4 found p = 0.061 with groups cut at quantiles of fitted risk,
+# so the result depends on how players are grouped. Week 10 checks this at several numbers of groups.
+# Both groupings show the model underpredicting in the lowest risk group (8 injuries against 3.2 expected) and the highest (34 against 28.8).
+dec <- cut(rank(fitted_p, ties.method = "first"), breaks = 10, labels = FALSE)
+hl_table <- data.frame(
+  n = as.numeric(tapply(player_data$injured, dec, length)),
+  observed = as.numeric(tapply(player_data$injured, dec, sum)),
+  expected = as.numeric(tapply(fitted_p, dec, sum))
+)
+round(hl_table, 2)
+hl_stat <- sum((hl_table$observed - hl_table$expected)^2 / (hl_table$expected * (1 - hl_table$expected / hl_table$n)))
+hl_stat
+pchisq(hl_stat, df = 8, lower.tail = FALSE)
