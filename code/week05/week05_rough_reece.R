@@ -29,6 +29,25 @@ c(
   variance = var(match_data$goals_scored[-big_win])
 )
 
+# The Poisson model for goals scored from week 6, refitted without the 8-0 match to see how much it drives the results.
+goals_model <- glm(goals_scored ~ home_away + opponent_rank, data = match_data, family = poisson(link = "log"))
+goals_model_no_big_win <- update(goals_model, data = match_data[-big_win, ])
+
+# Rate ratios with and without the 8-0 match, with likelihood ratio test p-values for each term.
+# The home rate ratio falls from 2.00 to 1.71 (p = 0.009 to 0.058) and the opponent rank rate ratio from 1.056 to 1.034 (p = 0.004 to 0.10).
+# Both effects keep their direction but are no longer significant at 5%, so the goals scored results lean heavily on this one match.
+# The match is a real result, not a data error, so it stays in the models, and this refit is reported alongside them as a sensitivity check.
+big_win_comparison <- data.frame(
+  term = c("home_awayHome", "opponent_rank"),
+  rate_ratio_all = exp(coef(goals_model))[-1],
+  p_all = drop1(goals_model, test = "Chisq")[-1, "Pr(>Chi)"],
+  rate_ratio_without_8_0 = exp(coef(goals_model_no_big_win))[-1],
+  p_without_8_0 = drop1(goals_model_no_big_win, test = "Chisq")[-1, "Pr(>Chi)"]
+)
+big_win_comparison[, -1] <- round(big_win_comparison[, -1], 3)
+big_win_comparison
+write.csv(big_win_comparison, "outputs/week05/reece_goals_without_8_0.csv", row.names = FALSE)
+
 
 # ----- 2. Unusual players in the minutes played model -----
 
@@ -114,5 +133,6 @@ write.csv(top_injury_table, "outputs/week05/reece_injury_influential.csv")
 
 # None of the unusual observations are data errors, so all are kept in the data.
 # The 8-0 match is far above Ashford's usual score, and removing it halves the variance of goals scored (1.994 to 0.998).
+# Removing it also makes the home and opponent rank effects on goals scored borderline (p = 0.058 and 0.10), so the goals results should be read with caution.
 # No player is seriously influential in either model, as the largest Cook's distances are only 0.028 and 0.025.
 # The players that stand out are mostly backup goalkeepers and players at the 3960 minute cap in the minutes model, and unexpected injuries in the injury model.

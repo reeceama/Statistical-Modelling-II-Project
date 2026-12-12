@@ -227,3 +227,88 @@ dev.off()
 # and rows 238, 281, 546, 169 and 101 in the injury model, with no overlap.
 # The models have different responses and predictors, so different players influence them.
 # Section 4 looks at who these players are, and section 5 checks whether removing them changes the conclusions.
+
+
+# ---- Reece: 4. unusual observations ----
+
+# ----- 4.1 The 8-0 match -----
+
+# The number of matches with each number of goals scored by Ashford.
+table(match_data$goals_scored)
+
+# The 8-0 game, played at home, was against the bottom ranked team (24).
+big_win <- which(match_data$goals_scored == 8)
+match_data[big_win, ]
+
+# The mean and variance of goals scored per game (1.304, 1.994).
+c(mean = mean(match_data$goals_scored), variance = var(match_data$goals_scored))
+
+# The mean and variance without the big win (1.156, 0.998).
+# The mean changes a small amount when removing the 8-0 result, while the variance falls by roughly half.
+c(mean = mean(match_data$goals_scored[-big_win]), variance = var(match_data$goals_scored[-big_win]))
+
+# The Poisson model for goals scored from week 6, refitted without the 8-0 match to see how much it drives the results.
+goals_model <- glm(goals_scored ~ home_away + opponent_rank, data = match_data, family = poisson(link = "log"))
+goals_model_no_big_win <- update(goals_model, data = match_data[-big_win, ])
+
+# Rate ratios with and without the 8-0 match, with likelihood ratio test p-values for each term.
+# The home rate ratio falls from 2.00 to 1.71 (p = 0.009 to 0.058) and the opponent rank rate ratio from 1.056 to 1.034 (p = 0.004 to 0.10).
+# Both effects keep their direction but are no longer significant at 5%, so the goals scored results lean heavily on this one match.
+# The match is a real result, not a data error, so it stays in the models, and this refit is reported alongside them as a sensitivity check.
+big_win_comparison <- data.frame(
+  term = c("home_awayHome", "opponent_rank"),
+  rate_ratio_all = exp(coef(goals_model))[-1],
+  p_all = drop1(goals_model, test = "Chisq")[-1, "Pr(>Chi)"],
+  rate_ratio_without_8_0 = exp(coef(goals_model_no_big_win))[-1],
+  p_without_8_0 = drop1(goals_model_no_big_win, test = "Chisq")[-1, "Pr(>Chi)"]
+)
+big_win_comparison[, -1] <- round(big_win_comparison[, -1], 3)
+big_win_comparison
+write.csv(big_win_comparison, "outputs/week05/final/reece_goals_without_8_0.csv", row.names = FALSE)
+
+
+# ----- 4.2 Unusual players in the minutes played model -----
+
+# Standardised residuals: 25 players beyond ±2 and none beyond ±3.
+minutes_resid <- rstandard(linear_model)
+
+# The most influential player: an Ulverton FC goalkeeper who played 1705 minutes (predicted 3419).
+player_data[which.max(linear_cooks), ]
+
+# Players with Cook's distance above 4/n, from largest to smallest, with the minutes the model predicted for them.
+top_minutes <- order(-linear_cooks)[1:sum(linear_cooks > 4 / n_players)]
+top_minutes_table <- data.frame(
+  team = player_data$team[top_minutes],
+  position = player_data$position[top_minutes],
+  training_load = player_data$training_load[top_minutes],
+  minutes_played = player_data$minutes_played[top_minutes],
+  predicted = round(fitted(linear_model)[top_minutes]),
+  residual = round(minutes_resid[top_minutes], 2),
+  cooks = round(linear_cooks[top_minutes], 4)
+)
+top_minutes_table
+write.csv(top_minutes_table, "outputs/week05/final/reece_mins_influential.csv")
+
+
+# ----- 4.3 Unusual players in the injury model -----
+
+# Players with Cook's distance above 4/n, with their predicted chance of injury. None are seriously influential, as every Cook's distance is far below 1.
+# 48 of the 51 were injured despite a low predicted chance and the other 3 weren't despite a high one, so these are players the model can't explain, not errors in the data.
+top_injury <- order(-logistic_cooks)[1:sum(logistic_cooks > 4 / n_players)]
+top_injury_table <- data.frame(
+  team = player_data$team[top_injury],
+  age = player_data$age[top_injury],
+  training_load = player_data$training_load[top_injury],
+  prev_injuries = player_data$prev_injuries[top_injury],
+  injured = player_data$injured[top_injury],
+  predicted = round(fitted(logistic_model)[top_injury], 3),
+  cooks = round(logistic_cooks[top_injury], 4)
+)
+top_injury_table
+write.csv(top_injury_table, "outputs/week05/final/reece_injury_influential.csv")
+
+# None of the unusual observations are data errors, so all are kept in the data.
+# The 8-0 match is far above Ashford's usual score, and removing it halves the variance of goals scored (1.994 to 0.998).
+# Removing it also makes the home and opponent rank effects on goals scored borderline (p = 0.058 and 0.10), so the goals results should be read with caution.
+# No player is seriously influential in either model, as the largest Cook's distances are only 0.028 and 0.025.
+# The players that stand out are mostly backup goalkeepers and players at the 3960 minute cap in the minutes model, and unexpected injuries in the injury model.
