@@ -1,6 +1,81 @@
 # Week 06 — Poisson regression
 # Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name (15 Oct): what it does ----
-# Save outputs to outputs/week06/
+# # ---- Name: what it does ----
 
 source("code/setup.R")
+library(dplyr)
+library(ggplot2)
+
+# Every output from this file is saved in outputs/week06/final, separate from the rough work outputs.
+dir.create("outputs/week06/final", showWarnings = FALSE, recursive = TRUE)
+
+
+# ---- Sabrina: 1. Poisson model for goals scored ----
+
+# ----- 1.1 Goals scored -----
+
+# Goals scored is a non-negative count, so Poisson regression is a natural starting point.
+# Over the 46 matches the mean is 1.30 and the variance 1.99. The Poisson assumes they're equal given the predictors,
+# so overdispersion is checked after fitting (section 4).
+table(match_data$goals_scored)
+c(mean = mean(match_data$goals_scored), variance = var(match_data$goals_scored))
+
+# Ashford average 1.74 goals at home (variance 2.93, including the 8-0) and 0.87 away (variance 0.75).
+match_data |>
+  group_by(home_away) |>
+  summarise(matches = n(), mean_goals = mean(goals_scored), variance_goals = var(goals_scored), .groups = "drop")
+
+
+# ----- 1.2 Fitting the model -----
+
+# log(mu) = beta0 + beta1 * Home + beta2 * Rank, where mu is the expected number of goals scored.
+# Away is the reference level, so the home coefficient is the home advantage.
+# Opponent rank is a number, where a larger rank means a weaker opponent. The log link keeps expected goals positive.
+goals_model <- glm(goals_scored ~ home_away + opponent_rank, data = match_data, family = poisson(link = "log"))
+summary(goals_model)
+
+# Coefficients on the log scale. Both terms are significant: home 0.693 (p = 0.011) and opponent rank 0.054 (p = 0.005).
+# The intercept is an away match against a team ranked 0, outside the data, so it isn't interpreted.
+# Section 3 converts these to rate ratios.
+poisson_coef <- coef(summary(goals_model))
+poisson_results <- data.frame(term = rownames(poisson_coef), coefficient = poisson_coef[, 1],
+                              standard_error = poisson_coef[, 2], p_value = poisson_coef[, 4], row.names = NULL)
+poisson_results
+write.csv(poisson_results, "outputs/week06/final/sabrina_poisson_coefficients.csv", row.names = FALSE)
+
+# The deviance falls from 64.8 (null) to 49.8 on 43 df, with AIC 133.4.
+data.frame(null_deviance = goals_model$null.deviance, residual_deviance = deviance(goals_model),
+           residual_df = df.residual(goals_model), AIC = AIC(goals_model))
+
+
+# ----- 1.3 Fitted goals -----
+
+# Expected goals across opponent ranks at home and away, with pointwise 95% CIs worked out on the log scale.
+# The shaded bands are CIs for the expected number of goals, not prediction intervals for single matches.
+prediction_data <- expand.grid(
+  opponent_rank = seq(min(match_data$opponent_rank), max(match_data$opponent_rank), length.out = 100),
+  home_away = levels(match_data$home_away)
+)
+poisson_predictions <- predict(goals_model, newdata = prediction_data, type = "link", se.fit = TRUE)
+prediction_data$expected_goals <- exp(poisson_predictions$fit)
+prediction_data$lower_95 <- exp(poisson_predictions$fit - 1.96 * poisson_predictions$se.fit)
+prediction_data$upper_95 <- exp(poisson_predictions$fit + 1.96 * poisson_predictions$se.fit)
+
+# Expected goals rise with opponent rank and are higher at home throughout. The CIs widen against the weakest teams.
+poisson_plot <- ggplot(prediction_data, aes(x = opponent_rank, y = expected_goals, colour = home_away, fill = home_away)) +
+  geom_ribbon(aes(ymin = lower_95, ymax = upper_95), alpha = 0.15, colour = NA) +
+  geom_line(linewidth = 1) +
+  geom_point(data = match_data, aes(x = opponent_rank, y = goals_scored, colour = home_away), inherit.aes = FALSE,
+             size = 2.5, alpha = 0.7, position = position_jitter(width = 0.12, height = 0, seed = 123)) +
+  scale_colour_manual(values = c("Away" = "steelblue", "Home" = "firebrick")) +
+  scale_fill_manual(values = c("Away" = "steelblue", "Home" = "firebrick")) +
+  scale_x_continuous(breaks = c(1, 5, 10, 15, 20, 24)) +
+  labs(title = "Poisson regression of goals scored", subtitle = "Observed goals and fitted expected counts",
+       x = "Opponent rank", y = "Goals scored per match", colour = "Match location", fill = "Match location") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom", plot.title = element_text(face = "bold"))
+ggsave("outputs/week06/final/sabrina_poisson_fitted.png", poisson_plot, width = 9, height = 6, dpi = 300)
+
+# The model assumes matches are independent, mean equals variance given the predictors,
+# and a straight-line relationship between opponent rank and log expected goals.
+# The 8-0 match from week 5 is kept, as there's no reason to treat it as an error.
