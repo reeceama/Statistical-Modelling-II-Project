@@ -1,91 +1,65 @@
 # Week 05 — Residuals and diagnostics
 # Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name (15 Oct): what it does ----
-# Save outputs to outputs/week05/
+# # ---- Name: what it does ----
 
 source("code/setup.R")
+library(ggplot2)
+
+# Every output from this file is saved in outputs/week05/final, separate from the rough work outputs.
+dir.create("outputs/week05/final", showWarnings = FALSE, recursive = TRUE)
+
+# The two models checked this week: the final minutes played model from week 2 and the final injury model from week 4.
+linear_model <- lm(minutes_played ~ training_load + position, data = player_data)
+logistic_model <- glm(injured ~ age + training_load + prev_injuries, data = player_data, family = binomial(link = "logit"))
 
 
-# ---- Reece (15 Nov): 4. unusual observations ----
+# ---- Saema: 1. residual plots for the minutes played model ----
 
-# ----- 4.1 The 8-0 match -----
+# ----- 1.1 Standard diagnostic plots -----
 
-# The number of matches with each number of goals scored by Ashford.
-table(match_data$goals_scored)
+# The four standard lm plots: residuals vs fitted, normal Q-Q, scale-location and residuals vs leverage.
+png("outputs/week05/final/saema_linear_model_four_diagnostic_plots.png", width = 1800, height = 1400, res = 200)
+par(mfrow = c(2, 2))
+plot(linear_model)
+dev.off()
 
-# Finds the game where Ashford won 8-0 and displays its details.
-# The 8-0 game, played at home, occurred against the bottom ranked team in the dataset (24).
-big_win <- which(match_data$goals_scored == 8)
-match_data[big_win, ]
 
-# The mean and variance of goals scored per game (1.304, 1.994)
-c(
-  mean = mean(match_data$goals_scored),
-  variance = var(match_data$goals_scored)
+# ----- 1.2 Residuals vs fitted -----
+
+diagnostics <- data.frame(
+  fitted = fitted(linear_model),
+  residual = residuals(linear_model),
+  standardised_residual = rstandard(linear_model)
 )
+write.csv(diagnostics, "outputs/week05/final/saema_residual_diagnostics_data.csv", row.names = FALSE)
 
-# The mean and variance of goals scored per game, excluding the big win (1.156, 0.998)
-# The mean changes a small amount when removing the 8-0 result, while the variance falls by roughly half.
-c(
-  mean = mean(match_data$goals_scored[-big_win]),
-  variance = var(match_data$goals_scored[-big_win])
-)
-
-
-# ----- 4.2 Unusual players in the minutes played model -----
-
-# Standardised residuals: 25 players beyond ±2 and none beyond ±3.
-minutes_resid <- rstandard(linear_model)
-sum(abs(minutes_resid) > 2)
-sum(abs(minutes_resid) > 3)
-
-# The most influential player: an Ulverton FC goalkeeper who played 1705 minutes (predicted 3419).
-player_data[which.max(linear_cooks), ]
-
-# Row numbers of players with Cook's distance above 4/n, from largest to smallest.
-top_minutes <- order(-linear_cooks)[1:sum(linear_cooks > 4 / nrow(player_data))]
-
-# Table of those players, with the minutes the model predicted for them.
-top_minutes_table <- data.frame(
-  team = player_data$team[top_minutes],
-  position = player_data$position[top_minutes],
-  training_load = player_data$training_load[top_minutes],
-  minutes_played = player_data$minutes_played[top_minutes],
-  predicted = round(fitted(linear_model)[top_minutes]),
-  residual = round(minutes_resid[top_minutes], 2),
-  cooks = round(linear_cooks[top_minutes], 4)
-)
-top_minutes_table
-
-# Saves the influential players in the minutes model.
-write.csv(top_minutes_table, "outputs/week05/reece_mins_influential.csv")
+# The fitted values form 20 vertical bands, one for each position at each training load level.
+# The smooth line stays close to 0, so there's no sign of curvature, and the spread is similar across fitted values.
+# Residual SDs by position range from 522 (GK) to 643 (MID), the mild unequal variance found in week 2.
+residual_plot <- ggplot(diagnostics, aes(x = fitted, y = residual)) +
+  geom_point(alpha = 0.6) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_smooth(se = FALSE) +
+  labs(title = "Residuals versus fitted values", x = "Fitted minutes played", y = "Residual")
+ggsave("outputs/week05/final/saema_residuals_vs_fitted.png", residual_plot, width = 8, height = 6, dpi = 300)
 
 
-# ----- 4.3 Unusual players in the injury model -----
+# ----- 1.3 Normal Q-Q plot -----
 
-# Row numbers of players with Cook's distance above 4/n, from largest to smallest.
-top_injury <- order(-logistic_cooks)[1:sum(logistic_cooks > 4 / nrow(player_data))]
-
-# Table of those players with their predicted chance of injury. None are seriously influential, as every Cook's distance is far below 1.
-# 48 of the 51 were injured despite a low predicted chance and the other 3 weren't despite a high one, so these are players the model can't explain, not errors in the data.
-top_injury_table <- data.frame(
-  team = player_data$team[top_injury],
-  age = player_data$age[top_injury],
-  training_load = player_data$training_load[top_injury],
-  prev_injuries = player_data$prev_injuries[top_injury],
-  injured = player_data$injured[top_injury],
-  predicted = round(fitted(logistic_model)[top_injury], 3),
-  cooks = round(logistic_cooks[top_injury], 4)
-)
-top_injury_table
-
-# Saves the influential players in the injury model.
-write.csv(top_injury_table, "outputs/week05/reece_injury_influential.csv")
+# The points follow the line closely, so the residuals are close to normal (Shapiro-Wilk p = 0.51).
+qq_plot <- ggplot(diagnostics, aes(sample = standardised_residual)) +
+  stat_qq() +
+  stat_qq_line() +
+  labs(title = "Normal Q-Q plot of standardised residuals")
+ggsave("outputs/week05/final/saema_normal_qq_plot.png", qq_plot, width = 8, height = 6, dpi = 300)
 
 
-# ----- 4.4 Conclusion -----
+# ----- 1.4 Large standardised residuals -----
 
-# None of the unusual observations are data errors, so all are kept in the data.
-# The 8-0 match is far above Ashford's usual score, and removing it halves the variance of goals scored (1.994 to 0.998).
-# No player is seriously influential in either model, as the largest Cook's distances are only 0.028 and 0.025.
-# The players that stand out are mostly backup goalkeepers and players at the 3960 minute cap in the minutes model, and unexpected injuries in the injury model.
+# 25 players (4%) have standardised residuals beyond ±2, about the 5% expected, and none are beyond ±3,
+# so the saved table of residuals beyond ±3 is empty. The largest are -2.86 and 2.59.
+sum(abs(diagnostics$standardised_residual) > 2)
+large_residual_rows <- which(abs(diagnostics$standardised_residual) > 3)
+large_residual_rows
+flagged_residuals <- data.frame(row_number = large_residual_rows, diagnostics[large_residual_rows, ])
+write.csv(flagged_residuals, "outputs/week05/final/saema_large_standardised_residuals.csv", row.names = FALSE)
