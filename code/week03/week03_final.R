@@ -77,3 +77,107 @@ dev.off()
 # Minutes played is continuous and roughly symmetric, so a normal GLM with identity link suits it.
 # The GLM gives exactly the same estimates as the week 2 linear model, so the week 2 results still hold as a GLM.
 # The histogram suggests normality is reasonable, but the assumption is really about the residuals, so it still needs checking with residual plots.
+
+
+# ---- Sabrina: 3. binomial GLM for injured ----
+
+# ----- 3.1 The binary response -----
+
+# Injured is coded 0 (not injured) or 1 (injured), with no missing values.
+# 115 of the 620 players were injured, 18.5% (exact 95% CI 15.6% to 21.8%).
+table(player_data$injured, useNA = "ifany")
+n_players <- nrow(player_data)
+n_injured <- sum(player_data$injured)
+injury_rate <- mean(player_data$injured)
+overall_ci <- binom.test(n_injured, n_players)$conf.int
+overall_ci
+
+
+# ----- 3.2 Why a binomial GLM with logit link -----
+
+# Each player's response is 0 or 1, so Yi ~ Binomial(1, pi), with E(Yi) = pi and Var(Yi) = pi(1 - pi).
+# The variance depends on the mean, unlike in normal linear regression, and a linear model could predict
+# probabilities outside 0 to 1.
+# The logit link, log(pi / (1 - pi)) = beta_0 + beta_1 x_1 + ..., is the canonical link for the binomial.
+# It keeps fitted probabilities between 0 and 1 while the linear predictor can take any value,
+# and exponentiating a coefficient gives an odds ratio.
+
+
+# ----- 3.3 Injury rates by player characteristics -----
+
+# For each group: number of players, number injured, injury rate and an exact 95% binomial CI.
+rate_summary <- function(variable, variable_name) {
+  groups <- split(player_data$injured, variable, drop = TRUE)
+  do.call(rbind, lapply(names(groups), function(group) {
+    y <- groups[[group]]
+    ci <- binom.test(sum(y), length(y))$conf.int
+    data.frame(predictor = variable_name, group = group, players = length(y), injured = sum(y),
+               injury_rate = mean(y), lower_ci = ci[1], upper_ci = ci[2])
+  }))
+}
+
+age_group <- cut(player_data$age, breaks = c(-Inf, 20, 25, 30, Inf),
+                 labels = c("Under 20", "20-24", "25-29", "30+"), right = FALSE)
+
+training_rates <- rate_summary(player_data$training_load, "Training load")
+previous_rates <- rate_summary(player_data$prev_injuries, "Previous injuries")
+position_rates <- rate_summary(player_data$position, "Position")
+age_rates <- rate_summary(age_group, "Age group")
+
+# Injury rates rise from about 11-16% at training loads 1 to 3 to 26% at loads 4 and 5.
+# They rise steadily with previous injuries, from 11% with none to 43% with four.
+# Goalkeepers have the highest rate (27%), but the CIs overlap across positions.
+# Rates rise with age, from 9% for under 20s to 34% for players aged 30 and over.
+# These are unadjusted comparisons, so they don't allow for the other variables.
+injury_summary <- rbind(
+  data.frame(predictor = "Overall", group = "All players", players = n_players, injured = n_injured,
+             injury_rate = injury_rate, lower_ci = overall_ci[1], upper_ci = overall_ci[2]),
+  training_rates, previous_rates, position_rates, age_rates
+)
+injury_summary[, c("injury_rate", "lower_ci", "upper_ci")] <- round(100 * injury_summary[, c("injury_rate", "lower_ci", "upper_ci")], 1)
+injury_summary
+write.csv(injury_summary, "outputs/week03/final/sabrina_injury_rate_summary.csv", row.names = FALSE)
+
+
+# ----- 3.4 Plots of injury rates -----
+
+# Bars show each group's injury rate, error bars the exact 95% CI, and the dashed line the overall rate.
+# Wider intervals come from groups with fewer players, shown as n at the bottom of each bar.
+plot_injury_rates <- function(results, title, x_label) {
+  centres <- barplot(100 * results$injury_rate, names.arg = results$group, col = "steelblue", border = NA,
+                     ylim = c(0, 100), main = title, xlab = x_label, ylab = "Injury rate (%)", cex.names = 0.85)
+  arrows(centres, 100 * results$lower_ci, centres, 100 * results$upper_ci, angle = 90, code = 3, length = 0.05)
+  abline(h = 100 * injury_rate, col = "red", lty = 2)
+  text(centres, 4, labels = paste0("n=", results$players), cex = 0.7)
+}
+
+png("outputs/week03/final/sabrina_injury_training_history.png", width = 1200, height = 650, res = 120)
+par(mfrow = c(1, 2))
+plot_injury_rates(training_rates, "Injury rate by training load", "Training load")
+plot_injury_rates(previous_rates, "Injury rate by previous injuries", "Previous injuries")
+dev.off()
+
+png("outputs/week03/final/sabrina_injury_position_age.png", width = 1200, height = 650, res = 120)
+par(mfrow = c(1, 2))
+plot_injury_rates(position_rates, "Injury rate by position", "Playing position")
+plot_injury_rates(age_rates, "Injury rate by age group", "Age group")
+dev.off()
+
+
+# ----- 3.5 A first binomial GLM -----
+
+# A logistic regression with training load only, to show the binomial family and logit link.
+# The full injury model is built in week 4.
+injury_glm <- glm(injured ~ training_load, family = binomial(link = "logit"), data = player_data)
+summary(injury_glm)
+
+# Each extra level of training load is associated with 42% higher odds of injury
+# (OR 1.42, 95% Wald CI 1.16 to 1.75, p < 0.001). The deviance falls from 594.7 (null) to 583.3.
+round(exp(cbind(odds_ratio = coef(injury_glm), confint.default(injury_glm))), 3)
+
+# Fitted probabilities range from 9% (load 1) to 29% (load 5), so the logit link keeps them between 0 and 1.
+range(fitted(injury_glm))
+
+# The binomial distribution and logit link suit the binary injury response.
+# Training load, previous injuries, age and position are all worth considering in the week 4 model.
+# These are associations, not causes, and the CIs assume players are independent, though they're grouped within teams (section 5).
