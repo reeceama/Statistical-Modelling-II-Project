@@ -91,6 +91,14 @@ plot3 <- ggplot(match_data, aes(x = opponent_rank, y = goals_scored, color = hom
   theme_minimal()
 ggsave("outputs/week02/final/sufia_goals_vs_rank.png", plot3, width = 7, height = 5, dpi = 120)
 
+# Distribution of player ages. Ages run from 17 to 36, with mean 25.1 and median 25, and the middle half of players are 22 to 28.
+summary(player_data$age)
+plot4 <- ggplot(player_data, aes(x = age)) +
+  geom_histogram(binwidth = 2, fill = "darkseagreen", color = "white") +
+  labs(title = "Distribution of Player Ages", x = "Age", y = "Number of Players") +
+  theme_minimal()
+ggsave("outputs/week02/final/sufia_age_histogram.png", plot4, width = 7, height = 5, dpi = 120)
+
 # Minutes played against previous injuries.
 plot6 <- ggplot(player_data, aes(x = prev_injuries, y = minutes_played)) +
   geom_point(alpha = 0.6, color = "purple") +

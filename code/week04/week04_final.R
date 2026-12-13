@@ -49,6 +49,7 @@ full_or <- data.frame(
   upper_95   = exp(full_ci)[, 2]
 )
 round(full_or, 3)
+write.csv(round(full_or, 3), "outputs/week04/final/sufia_full_model_odds_ratios.csv")
 
 # The full model is much better than the null model: deviance falls from 595 to 536 (p < 0.001), with AIC 552.
 null_logit <- glm(injured ~ 1, data = player_data, family = binomial)
