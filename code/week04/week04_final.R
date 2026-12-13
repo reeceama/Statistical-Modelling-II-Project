@@ -231,6 +231,7 @@ new_data$probability <- plogis(pred$fit)
 new_data$lower_95 <- plogis(pred$fit - 1.96 * pred$se.fit)
 new_data$upper_95 <- plogis(pred$fit + 1.96 * pred$se.fit)
 round(new_data, 3)
+write.csv(round(new_data, 3), "outputs/week04/final/saema_predicted_injury_probabilities.csv", row.names = FALSE)
 
 # Risk rises with both training load and previous injuries.
 # A player with no previous injuries goes from 5.58% at load 1 to 17.5% at load 5, and one with four goes from 31.4% to 62.2%.
