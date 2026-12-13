@@ -25,7 +25,7 @@ dir.create("outputs/week06/final", showWarnings = FALSE, recursive = TRUE)
 table(match_data$goals_scored)
 c(mean = mean(match_data$goals_scored), variance = var(match_data$goals_scored))
 
-# Ashford average 1.74 goals at home (variance 2.93, including the 8-0) and 0.87 away (variance 0.75).
+# Ashford average 1.74 goals at home (variance 2.93, including the 8-0) and 0.870 away (variance 0.755).
 match_data |>
   group_by(home_away) |>
   summarise(matches = n(), mean_goals = mean(goals_scored), variance_goals = var(goals_scored), .groups = "drop")
@@ -39,7 +39,7 @@ match_data |>
 goals_model <- glm(goals_scored ~ home_away + opponent_rank, data = match_data, family = poisson(link = "log"))
 summary(goals_model)
 
-# Coefficients on the log scale. Both terms are significant: home 0.693 (p = 0.011) and opponent rank 0.054 (p = 0.005).
+# Coefficients on the log scale. Both terms are significant: home 0.693 (p = 0.0114) and opponent rank 0.0543 (p = 0.00507).
 # The intercept is an away match against a team ranked 0, outside the data, so it isn't interpreted.
 # Section 3 converts these to rate ratios.
 poisson_coef <- coef(summary(goals_model))
@@ -48,7 +48,7 @@ poisson_results <- data.frame(term = rownames(poisson_coef), coefficient = poiss
 poisson_results
 write.csv(poisson_results, "outputs/week06/final/sabrina_poisson_coefficients.csv", row.names = FALSE)
 
-# The deviance falls from 64.8 (null) to 49.8 on 43 df, with AIC 133.4.
+# The deviance falls from 64.8 (null) to 49.8 on 43 df, with AIC 133.
 data.frame(null_deviance = goals_model$null.deviance, residual_deviance = deviance(goals_model),
            residual_df = df.residual(goals_model), AIC = AIC(goals_model))
 
@@ -91,7 +91,7 @@ ggsave("outputs/week06/final/sabrina_poisson_fitted.png", poisson_plot, width = 
 # ----- 2.1 The interaction -----
 
 # Does the home advantage depend on the opponent's rank?
-# Adding the interaction doesn't improve the fit (deviance falls by 0.36, p = 0.55), and AIC rises from 133.4 to 135.1,
+# Adding the interaction doesn't improve the fit (deviance falls by 0.361, p = 0.548), and AIC rises from 133 to 135,
 # so the interaction is dropped.
 poisson_full <- glm(goals_scored ~ home_away * opponent_rank, family = poisson(link = "log"), data = match_data)
 summary(poisson_full)
@@ -102,7 +102,7 @@ write.csv(as.data.frame(interaction_test), "outputs/week06/final/saema_poisson_i
 
 # ----- 2.2 The main effects -----
 
-# Removing either term makes the fit significantly worse: home/away p = 0.009, opponent rank p = 0.004. Both are kept.
+# Removing either term makes the fit significantly worse: home/away p = 0.00914, opponent rank p = 0.00405. Both are kept.
 main_effect_tests <- drop1(goals_model, test = "Chisq")
 main_effect_tests
 write.csv(as.data.frame(main_effect_tests), "outputs/week06/final/saema_poisson_additive_main_effect_tests.csv")
@@ -113,7 +113,7 @@ null_additive_test <- anova(poisson_null, goals_model, test = "Chisq")
 null_additive_test
 write.csv(as.data.frame(null_additive_test), "outputs/week06/final/saema_poisson_null_vs_additive_test.csv")
 
-# AIC: 144.5 (null), 133.4 (main effects), 135.1 (with interaction). The main effects model has the lowest AIC.
+# AIC: 144 (null), 133 (main effects), 135 (with interaction). The main effects model has the lowest AIC.
 aic_all_models <- AIC(poisson_null, goals_model, poisson_full)
 aic_all_models
 write.csv(aic_all_models, "outputs/week06/final/saema_poisson_model_aic_comparison.csv")
@@ -127,28 +127,30 @@ write.csv(aic_all_models, "outputs/week06/final/saema_poisson_model_aic_comparis
 # ----- 3.1 Rate ratios -----
 
 # Exponentiating a coefficient gives a rate ratio, which multiplies the expected goals per match.
-# Holding opponent rank fixed, Ashford score about twice as many goals at home as away (RR 2.00, 95% CI 1.17 to 3.42).
-# Each place lower the opponent sits multiplies expected goals by 1.056 (95% CI 1.016 to 1.097).
+# The CIs are profile likelihood intervals, the same method as the goals conceded model in section 5.
+# Holding opponent rank fixed, Ashford score about twice as many goals at home as away (RR 2.00, 95% CI 1.18 to 3.49).
+# Each place lower the opponent sits multiplies expected goals by 1.06 (95% CI 1.02 to 1.10).
+goals_ci <- confint(goals_model)
 rate_ratios <- data.frame(
   rate_ratio = exp(coef(goals_model)),
-  lower_95 = exp(confint.default(goals_model))[, 1],
-  upper_95 = exp(confint.default(goals_model))[, 2],
+  lower_95 = exp(goals_ci)[, 1],
+  upper_95 = exp(goals_ci)[, 2],
   p_value = summary(goals_model)$coefficients[, 4]
 )
 round(rate_ratios, 3)
 write.csv(round(rate_ratios, 3), "outputs/week06/final/sufia_goals_rate_ratios.csv")
 
-# Profile likelihood CIs give almost the same intervals.
-exp(confint(goals_model))
+# Wald CIs, based on the standard errors, give almost the same intervals (home 1.17 to 3.42).
+exp(confint.default(goals_model))
 
-# Per 5 places lower, expected goals rise by about 31% (95% CI 9% to 59%).
-round(exp(5 * c(coef(goals_model)["opponent_rank"], confint.default(goals_model)["opponent_rank", ])), 3)
+# Per 5 places lower, expected goals rise by 31.2% (95% CI 8.90% to 59.5%).
+round(exp(5 * c(coef(goals_model)["opponent_rank"], goals_ci["opponent_rank", ])), 3)
 
 
 # ----- 3.2 Predicted goals for example matches -----
 
 # Expected goals against the top (1), middle (12) and bottom (24) teams, home and away.
-# They go from about 0.43 away at the top team to about 3.0 at home against the bottom team.
+# They go from 0.430 away at the top team to 3.00 at home against the bottom team.
 # With 46 matches, and the 8-0 home win against the bottom team, the CIs are wide.
 new_matches <- expand.grid(home_away = c("Home", "Away"), opponent_rank = c(1, 12, 24))
 pred <- predict(goals_model, newdata = new_matches, type = "link", se.fit = TRUE)
@@ -163,13 +165,13 @@ write.csv(new_matches, "outputs/week06/final/sufia_goals_predictions.csv", row.n
 
 # ----- 4.1 Deviance and Pearson dispersion -----
 
-# The residual deviance is 49.8 on 43 df (deviance / df 1.16, p = 0.22), so there's no evidence of poor fit.
+# The residual deviance is 49.8 on 43 df (deviance / df 1.16, p = 0.221), so there's no evidence of poor fit.
 residual_deviance <- deviance(goals_model)
 residual_df <- df.residual(goals_model)
 deviance_ratio <- residual_deviance / residual_df
 pchisq(residual_deviance, residual_df, lower.tail = FALSE)
 
-# The Pearson dispersion is 0.99, very close to 1, so there's no sign of overdispersion.
+# The Pearson dispersion is 0.990, very close to 1, so there's no sign of overdispersion.
 # The raw variance (1.99) was above the mean (1.30), but home/away and opponent rank explain that extra spread.
 pearson_ratio <- sum(residuals(goals_model, type = "pearson")^2) / residual_df
 
@@ -183,7 +185,7 @@ write.csv(dispersion_results, "outputs/week06/final/summer_dispersion_results.cs
 
 # ----- 4.2 Quasi-Poisson comparison -----
 
-# A quasi-Poisson model estimates the dispersion instead of fixing it at 1. It gives 0.99,
+# A quasi-Poisson model estimates the dispersion instead of fixing it at 1. It gives 0.990,
 # with the same estimates and almost the same standard errors, so the standard Poisson model is kept.
 quasi_model <- update(goals_model, family = quasipoisson(link = "log"))
 summary(quasi_model)
@@ -212,7 +214,7 @@ table(match_data$goals_conceded)
 # The variance is below the mean, so the counts are less spread out than a Poisson model expects.
 c(mean = mean(match_data$goals_conceded), variance = var(match_data$goals_conceded))
 
-# Average goals conceded away (1.09) and at home (0.57), so Ashford concede about half as many at home.
+# Average goals conceded away (1.09) and at home (0.565), so Ashford concede about half as many at home.
 tapply(match_data$goals_conceded, match_data$home_away, mean)
 
 
@@ -225,46 +227,47 @@ summary(conceded_model)
 
 # ----- 5.3 Checking the terms -----
 
-# Adding the interaction doesn't improve the fit (p = 0.72), so home advantage is the same whatever the opponent's rank.
+# Adding the interaction doesn't improve the fit (p = 0.715), so home advantage is the same whatever the opponent's rank.
 conceded_int <- update(conceded_model, . ~ . + home_away:opponent_rank)
 anova(conceded_model, conceded_int, test = "Chisq")
 
-# Removing either term makes the fit significantly worse (home/away p = 0.050, opponent rank p = 0.027), so both are kept.
+# Removing either term makes the fit significantly worse (home/away p = 0.0496, opponent rank p = 0.0266), so both are kept.
 drop1(conceded_model, test = "Chisq")
 
 
 # ----- 5.4 Rate ratios with 95% confidence intervals -----
 
-# At home, Ashford concede about half as many goals as away (RR 0.52, 95% CI 0.26 to 1.00).
-# Each place lower the opponent ranks reduces goals conceded by about 5% (RR 0.95, 95% CI 0.91 to 0.99).
+# At home, Ashford concede about half as many goals as away (RR 0.520, 95% CI 0.258 to 0.999).
+# Each place lower the opponent ranks reduces goals conceded by 5.05% (RR 0.949, 95% CI 0.905 to 0.994).
+conceded_ci <- confint(conceded_model)
 conceded_rr <- data.frame(
   rate_ratio = exp(coef(conceded_model)),
-  lower_95 = exp(confint(conceded_model))[, 1],
-  upper_95 = exp(confint(conceded_model))[, 2]
+  lower_95 = exp(conceded_ci)[, 1],
+  upper_95 = exp(conceded_ci)[, 2]
 )
 round(conceded_rr, 3)
 write.csv(round(conceded_rr, 3), "outputs/week06/final/reece_conceded_rate_ratios.csv")
 
-# Per 5 places lower, goals conceded fall by about 23% (RR 0.77, 95% CI 0.61 to 0.97).
-round(exp(5 * c(coef(conceded_model)["opponent_rank"], confint(conceded_model)["opponent_rank", ])), 3)
+# Per 5 places lower, goals conceded fall by 22.8% (RR 0.772, 95% CI 0.608 to 0.971).
+round(exp(5 * c(coef(conceded_model)["opponent_rank"], conceded_ci["opponent_rank", ])), 3)
 
 
 # ----- 5.5 Fit and dispersion -----
 
-# The residual deviance is 32.8 on 43 df (p = 0.87), so there's no evidence of poor fit.
+# The residual deviance is 32.8 on 43 df (p = 0.870), so there's no evidence of poor fit.
 deviance(conceded_model)
 df.residual(conceded_model)
 pchisq(deviance(conceded_model), df.residual(conceded_model), lower.tail = FALSE)
 
-# The Pearson dispersion is 0.57, well below 1, so goals conceded are underdispersed.
+# The Pearson dispersion is 0.575, well below 1, so goals conceded are underdispersed.
 sum(residuals(conceded_model, type = "pearson")^2) / df.residual(conceded_model)
 
 # A quasi-Poisson model allows for this, and gives smaller standard errors and the same estimates.
-# Home/away becomes clearly significant (p = 0.016), so the Poisson p-values and intervals are on the cautious side.
+# Home/away becomes clearly significant (p = 0.0155), so the Poisson p-values and intervals are on the cautious side.
 conceded_quasi <- update(conceded_model, family = quasipoisson)
 summary(conceded_quasi)
 
-# Quasi-Poisson multiplies the standard errors by the square root of the dispersion (0.76), so they shrink by about a quarter.
+# Quasi-Poisson multiplies the standard errors by the square root of the dispersion (0.758), so they shrink by about a quarter.
 round(cbind(poisson_se = sqrt(diag(vcov(conceded_model))), quasi_se = sqrt(diag(vcov(conceded_quasi)))), 4)
 
 # Ashford concede about half as many goals at home, and fewer against weaker opponents.
@@ -274,12 +277,12 @@ round(cbind(poisson_se = sqrt(diag(vcov(conceded_model))), quasi_se = sqrt(diag(
 
 # ---- Overall conclusion ----
 
-# Goals scored are modelled with a Poisson GLM with home/away and opponent rank. The interaction isn't needed (p = 0.55),
-# and both main effects are (p = 0.009 and 0.004), with the lowest AIC (133.4).
-# Ashford score about twice as many goals at home (RR 2.00, 95% CI 1.17 to 3.42), and about 5.6% more per place lower
-# the opponent sits (RR 1.056, 1.016 to 1.097), from about 0.4 expected goals away at the top team to 3.0 at home against the bottom team.
-# The model fits adequately (deviance p = 0.22) with no overdispersion (Pearson dispersion 0.99), so quasi-Poisson isn't needed.
-# Goals conceded mirror this: about half as many at home (RR 0.52, 0.26 to 1.00) and fewer against weaker teams (RR 0.95, 0.91 to 0.99).
-# They're underdispersed (0.57), so their Poisson CIs are conservative.
+# Goals scored are modelled with a Poisson GLM with home/away and opponent rank. The interaction isn't needed (p = 0.548),
+# and both main effects are (p = 0.00914 and 0.00405), with the lowest AIC (133).
+# Ashford score about twice as many goals at home (RR 2.00, 95% CI 1.18 to 3.49), and 5.59% more per place lower
+# the opponent sits (RR 1.06, 1.02 to 1.10), from 0.430 expected goals away at the top team to 3.00 at home against the bottom team.
+# The model fits adequately (deviance p = 0.221) with no overdispersion (Pearson dispersion 0.990), so quasi-Poisson isn't needed.
+# Goals conceded mirror this: about half as many at home (RR 0.520, 0.258 to 0.999) and fewer against weaker teams (RR 0.949, 0.905 to 0.994).
+# They're underdispersed (0.575), so their Poisson CIs are conservative.
 # All results rest on 46 matches, and the 8-0 home win against the bottom team affects the goals scored estimates. Without it the home and rank effects
 # become borderline (week 5, section 4.1).

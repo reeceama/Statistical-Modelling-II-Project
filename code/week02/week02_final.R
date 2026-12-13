@@ -70,8 +70,11 @@ plot1 <- ggplot(match_data, aes(x = home_away, y = goals_scored)) +
 ggsave("outputs/week02/final/sufia_goals_home_away.png", plot1, width = 7, height = 5, dpi = 120)
 
 # Distribution of goals scored. All but one match have 0-3 goals, and one has 8.
-# Without that match the mean (1.16) and variance (1.00) are almost equal, as a Poisson model assumes.
-# With it the variance is 2.0, so later weeks check for overdispersion.
+# Without that match the mean (1.16) and variance (0.998) are almost equal, as a Poisson model assumes.
+# With it the variance is 1.99, so later weeks check for overdispersion.
+c(mean = mean(match_data$goals_scored), variance = var(match_data$goals_scored))
+no_big_win <- match_data$goals_scored < 8
+c(mean = mean(match_data$goals_scored[no_big_win]), variance = var(match_data$goals_scored[no_big_win]))
 plot2 <- ggplot(match_data, aes(x = goals_scored)) +
   geom_histogram(binwidth = 1, fill = "steelblue", color = "white") +
   scale_x_continuous(breaks = 0:8) +
@@ -102,9 +105,10 @@ ggsave("outputs/week02/final/sufia_minutes_vs_prev_injuries.png", plot6, width =
 # Average minutes played for each number of previous injuries. They range from about 2470 to 2750 with no steady trend.
 # The highest is for 3 previous injuries, which only 39 players have.
 aggregate(minutes_played ~ prev_injuries, data = player_data, FUN = mean)
+table(player_data$prev_injuries)
 
 # The red line in the minutes played vs previous injuries plot.
-# The slope is about -0.8 minutes per previous injury (p = 0.98), and the 95% CI includes zero.
+# The slope is -0.825 minutes per previous injury (p = 0.975), and the 95% CI includes zero.
 # So there's no evidence of a linear relationship, although this doesn't prove there's no relationship at all.
 model1 <- lm(minutes_played ~ prev_injuries, data = player_data)
 summary(model1)
@@ -113,13 +117,14 @@ confint(model1)
 
 # ----- 1.5 Linear regression for the match data -----
 
-# Ashford score more at home (+0.87 goals) and against weaker opponents (+0.07 per place).
+# Ashford score more at home (+0.870 goals) and against weaker opponents (+0.0681 per place).
 # The rank effect depends on one match, an 8-0 home win against the bottom team (rank 24).
-# Without it, the effect falls to +0.04 per place (p = 0.07).
+# Without it, the effect falls to +0.0377 per place (p = 0.0705).
 # Goals are counts, so a Poisson model suits them better (week 3 onwards).
 model_match <- lm(goals_scored ~ opponent_rank + home_away, data = match_data)
 summary(model_match)
 confint(model_match)
+coef(summary(update(model_match, data = match_data[no_big_win, ])))
 
 
 # ---- Summer: 2. injury rates by player characteristics ----
@@ -173,7 +178,7 @@ barplot(previous_rates$injured, names.arg = previous_rates$prev_injuries, main =
         xlab = "Number of Previous Injuries", ylab = "Injured Players (%)", col = "lightblue", ylim = c(0, 100))
 dev.off()
 
-# Goalkeepers have the highest rate (27%, against 16-19% for the other positions).
+# Goalkeepers have the highest rate (27.4%, against 15.7-18.9% for the other positions).
 # Week 8 tests this and finds no evidence that injury depends on position.
 png("outputs/week02/final/summer_injury_rate_by_position.png", width = 900, height = 600, res = 120)
 barplot(position_rates$injured, names.arg = position_rates$position, main = "Injury Rate by Playing Position",
@@ -188,8 +193,11 @@ barplot(team_rates$injured, names.arg = team_rates$team, main = "Injury Rate by 
         col = "lightblue", xlim = c(0, 100))
 dev.off()
 
-# Team rates range from 8% to 44%, but with about 25 players per team that much variation can happen by chance.
-# A chi-squared test finds no evidence that injury rates differ between teams (p = 0.31).
+# Team rates range from 8.33% to 44.4%, but with about 25.8 players per team that much variation can happen by chance.
+range(team_rates$injured)
+range(table(injury_data$team))
+
+# A chi-squared test finds no evidence that injury rates differ between teams (p = 0.312).
 # Some teams have fewer than 5 expected injuries, so the p-value is simulated rather than taken from the chi-squared distribution.
 set.seed(1)
 chisq.test(table(injury_data$team, injury_data$injured), simulate.p.value = TRUE, B = 10000)
@@ -218,14 +226,16 @@ sapply(player_data[numerical_variables], sd)
 
 # ----- 3.3 Plots of the player data -----
 
-# Minutes played by position. Goalkeepers play the most (median 3442 minutes) and forwards the least (2135).
+# Minutes played by position. Goalkeepers play the most (median 3440 minutes) and forwards the least (2140).
+tapply(player_data$minutes_played, player_data$position, median)
 png("outputs/week02/final/saema_minutes_by_position_boxplot.png", width = 900, height = 600, res = 120)
 boxplot(minutes_played ~ position, data = player_data, main = "Minutes Played by Position",
         xlab = "Playing Position", ylab = "Minutes Played", col = "lightblue")
 dev.off()
 
 # Age against minutes played, with a linear trend line.
-# There's no trend (correlation -0.02), which agrees with age being dropped in section 4.
+# There's no trend (correlation -0.0165), which agrees with age being dropped in section 4.
+cor(player_data$age, player_data$minutes_played)
 png("outputs/week02/final/saema_age_vs_minutes_scatterplot.png", width = 900, height = 600, res = 120)
 plot(player_data$age, player_data$minutes_played, main = "Age vs Minutes Played",
      xlab = "Age (years)", ylab = "Minutes Played", pch = 19, col = "steelblue")
@@ -251,6 +261,8 @@ confint(starting_model)
 # Minutes played at each training load level.
 # Median minutes rise steadily with training load, from about 2340 at level 1 to 2770 at level 5,
 # which suggests training load is worth testing in the model. Only 20 players have load 1.
+tapply(player_data$minutes_played, player_data$training_load, median)
+table(player_data$training_load)
 png("outputs/week02/final/reece_mins_training_load.png", width = 900, height = 600, res = 120)
 boxplot(
   minutes_played ~ training_load,
@@ -282,7 +294,7 @@ drop1(full_model, test = "F")
 
 # Round 1: I start by dropping age, as it has the highest p-value (0.815). 
 # The higher the p-value, the weaker the evidence that the variable matters.
-# Age reduces error by 20014 out of 224 million, and p = 0.815 means that even if age had no effect, you'd see an improvement this big at least 81.5% of the time.
+# Age reduces error by 20000 out of 224 million, and p = 0.815 means that even if age had no effect, you'd see an improvement this big at least 81.5% of the time.
 # Therefore, the age variable is largely just noise, and has no significant impact on the model.
 model_a <- update(full_model, . ~ . - age)
 drop1(model_a, test = "F")
@@ -297,18 +309,18 @@ drop1(model_c, test = "F")
 
 # Round 4: as the final two variables have p < 0.05, we keep them and build the final model.
 final_model <- model_c
-# The three dropped terms are not needed together. F(3, 612) = 0.18, p = 0.91.
-# F = 0.18 means adding all 3 back barely changes the fit, and p > 0.05 means there's no evidence for their usefulness.
+# The three dropped terms are not needed together. F(3, 612) = 0.180, p = 0.910.
+# F = 0.180 means adding all 3 back barely changes the fit, and p > 0.05 means there's no evidence for their usefulness.
 anova(final_model, full_model)
 # AIC compares models by rewarding good fit but penalising extra variables, where lower is better.
-# The final model has a lower AIC (9707.8 vs 9713.2), so the simpler model is preferred.
+# The final model has an AIC 5.45 lower than the full model, so the simpler model is preferred.
 AIC(full_model, final_model)
 
 
 # ----- 4.4 Training load check -----
 
 # Training load is a 1-5 rating, so I check whether it works better as categories than as a number.
-# F(3, 612) = 0.40, p = 0.75, so categories don't improve the fit, and keeping it as a number is justified.
+# F(3, 612) = 0.404, p = 0.750, so categories don't improve the fit, and keeping it as a number is justified.
 cat_model <- update(final_model, . ~ . - training_load + factor(training_load))
 anova(final_model, cat_model)
 
@@ -316,9 +328,9 @@ anova(final_model, cat_model)
 # ----- 4.5 Results -----
 
 # The final model keeps training load and position, with 95% confidence intervals for each effect.
-# Each one-level increase in training load is linked to about 144 more minutes (95% CI 96 to 191).
+# Each one-level increase in training load is linked to about 144 more minutes (95% CI 95.9 to 191).
 # Compared with goalkeepers, defenders play about 578 fewer minutes, midfielders 900 fewer and forwards 1200 fewer.
-# R^2 = 0.28, so the model explains 28% of the variation in minutes, and the rest is due to factors not in the data.
+# R^2 = 0.280, so the model explains 28.0% of the variation in minutes, and the rest is due to factors not in the data.
 summary(final_model)
 confint(final_model)
 
@@ -379,11 +391,12 @@ sum(abs(std_residuals) > 3)
 # ----- 5.3 Leverage -----
 
 # Leverage measures how unusual a player's combination of training load and position is. Players above 2p/n are flagged.
-# 62 players are above the threshold of 0.016, and all of them are goalkeepers.
+# 62 players are above the threshold of 0.0161, and all of them are goalkeepers.
 # They're flagged because goalkeeper is the smallest position group (62 players), not because their minutes are unusual.
 # High leverage alone doesn't make a player influential, so Cook's distance below is the main check.
 leverage <- hatvalues(final_model)
 leverage_cutoff <- 2 * p / n
+leverage_cutoff
 sum(leverage > leverage_cutoff)
 table(player_data$position[leverage > leverage_cutoff])
 
@@ -391,11 +404,15 @@ table(player_data$position[leverage > leverage_cutoff])
 # ----- 5.4 Cook's distance -----
 
 # Cook's distance measures how much each player changes the fitted model. Players above 4/n are flagged.
-# 28 players are flagged. The largest is observation 531 (0.028), a goalkeeper who played 1705 minutes against about 3419 predicted.
+# 28 players are flagged. The largest is observation 531 (0.0277), a goalkeeper who played 1705 minutes against about 3420 predicted.
 # Every value is well below 1, so no single player has a large effect on the model.
 cooks <- cooks.distance(final_model)
 cooks_cutoff <- 4 / n
 sum(cooks > cooks_cutoff)
+most_influential <- which.max(cooks)
+c(row = most_influential, cooks = cooks[most_influential],
+  minutes = player_data$minutes_played[most_influential], predicted = fitted(final_model)[most_influential])
+player_data$position[most_influential]
 
 png("outputs/week02/final/sabrina_cooks_distance.png", width = 900, height = 600, res = 120)
 plot(cooks, type = "h", col = "steelblue", main = "Cook's distance for individual players",
@@ -425,9 +442,9 @@ round(tapply(residuals(final_model), player_data$position, sd), 1)
 # differs by position. The 28 players flagged by Cook's distance shouldn't be removed automatically, as none has a large effect
 # and they may reflect genuine differences.
 # Independence can't be checked from the plots, because players are grouped within teams, so later weeks fit mixed models.
-# Age and previous injuries show no link with minutes played (p = 0.98 for previous injuries on their own).
-# Injury: rates rise with previous injuries (11% with none to 43% with four), age (12% for 22 or under to 27% for 33 and over)
-# and training load (11-16% at levels 1-3, 26% at levels 4-5). They don't clearly differ by position (tested in week 8)
-# or by team (p = 0.31).
-# Ashford: about twice as many goals scored at home (1.74 vs 0.87 per match) and fewer conceded (0.57 vs 1.09).
+# Age and previous injuries show no link with minutes played (p = 0.975 for previous injuries on their own).
+# Injury: rates rise with previous injuries (10.8% with none to 42.9% with four), age (11.9% for 22 or under to 27.3% for 33 and over)
+# and training load (11.3-15.9% at levels 1-3, 25.7-25.9% at levels 4-5). They don't clearly differ by position (tested in week 8)
+# or by team (p = 0.312).
+# Ashford: about twice as many goals scored at home (1.74 vs 0.870 per match) and fewer conceded (0.565 vs 1.09).
 # Goals are counts, so later weeks use Poisson models. One 8-0 win inflates the variance and drives the opponent rank effect.

@@ -56,13 +56,14 @@ final_lm <- lm(minutes_played ~ training_load + position, data = player_data)
 # should be exactly the same as linear regression, so the results should match the lm.
 final_glm <- glm(minutes_played ~ training_load + position, data = player_data, family = gaussian)
 
-# The residual deviance (224,673,378) is the same as the lm's RSS, and the AIC is the same (9707.8).
-# The null deviance is the total variation with no predictors, so (null - residual) / null = 0.28, the same R^2 as the lm.
+# The residual deviance (225 million) is the same as the lm's RSS, and the AIC is the same (9710).
+# The null deviance is the total variation with no predictors, so (null - residual) / null = 0.280, the same R^2 as the lm.
 # Linear regression is a GLM with a normal distribution and identity link, and the deviance, dispersion and AIC shown here also work for other GLMs, where R^2 doesn't apply.
 summary(final_glm)
 # The coefficients, standard errors and p-values are exactly the same in both models.
-# The dispersion (365,322.6) is the error variance, equal to the lm's residual SE squared (604.4^2).
+# The dispersion (365,000) is the error variance, equal to the lm's residual SE squared (604^2).
 cbind(lm = coef(final_lm), glm = coef(final_glm))
+c(dispersion = summary(final_glm)$dispersion, lm_residual_se = sigma(final_lm))
 cbind(lm_se = sqrt(diag(vcov(final_lm))), glm_se = sqrt(diag(vcov(final_glm))))
 
 
@@ -70,8 +71,8 @@ cbind(lm_se = sqrt(diag(vcov(final_lm))), glm_se = sqrt(diag(vcov(final_glm))))
 
 # A gaussian GLM assumes the errors are roughly normal, so this checks the shape of minutes played.
 summary(player_data$minutes_played)
-# The distribution is roughly symmetric, peaking around 2250-2750, with mean (2540) and median (2544) almost equal.
-# There is a slightly longer tail on the left, and a hard upper limit (max 3960, out of a possible 4140).
+# The distribution is roughly symmetric, peaking around 2250-2750, with mean and median both about 2540.
+# There is a slightly longer tail on the left, and a hard upper limit (max 3960, out of a possible 4140, which is 46 matches of 90 minutes).
 png("outputs/week03/final/reece_mins_histogram.png", width = 900, height = 600, res = 120)
 hist(player_data$minutes_played, breaks = seq(0, 4000, by = 250), xaxt = "n",
      main = "Distribution of minutes played", xlab = "Minutes played over the season")
@@ -129,10 +130,10 @@ previous_rates <- rate_summary(player_data$prev_injuries, "Previous injuries")
 position_rates <- rate_summary(player_data$position, "Position")
 age_rates <- rate_summary(age_group, "Age group")
 
-# Injury rates rise from about 11-16% at training loads 1 to 3 to 26% at loads 4 and 5.
-# They rise steadily with previous injuries, from 11% with none to 43% with four.
-# Goalkeepers have the highest rate (27%), but the CIs overlap across positions.
-# Rates rise with age, from 9% for under 20s to 34% for players aged 30 and over.
+# Injury rates rise from 11.3-15.9% at training loads 1 to 3 to 25.7-25.9% at loads 4 and 5.
+# They rise steadily with previous injuries, from 10.8% with none to 42.9% with four.
+# Goalkeepers have the highest rate (27.4%), but the CIs overlap across positions.
+# Rates rise with age, from 9.43% for under 20s to 33.8% for players aged 30 and over.
 # These are unadjusted comparisons, so they don't allow for the other variables.
 injury_summary <- rbind(
   data.frame(predictor = "Overall", group = "All players", players = n_players, injured = n_injured,
@@ -176,11 +177,11 @@ dev.off()
 injury_glm <- glm(injured ~ training_load, family = binomial(link = "logit"), data = player_data)
 summary(injury_glm)
 
-# Each extra level of training load is associated with 42% higher odds of injury
-# (OR 1.42, 95% Wald CI 1.16 to 1.75, p < 0.001). The deviance falls from 594.7 (null) to 583.3.
-round(exp(cbind(odds_ratio = coef(injury_glm), confint.default(injury_glm))), 3)
+# Each extra level of training load is associated with 42.1% higher odds of injury
+# (OR 1.42, 95% CI 1.16 to 1.75, p < 0.001). The deviance falls from 595 (null) to 583.
+round(exp(cbind(odds_ratio = coef(injury_glm), confint(injury_glm))), 3)
 
-# Fitted probabilities range from 9% (load 1) to 29% (load 5), so the logit link keeps them between 0 and 1.
+# Fitted probabilities range from 9.18% (load 1) to 29.2% (load 5), so the logit link keeps them between 0 and 1.
 range(fitted(injury_glm))
 
 # The binomial distribution and logit link suit the binary injury response.
@@ -215,8 +216,8 @@ goals_summary
 write.csv(goals_summary, "outputs/week03/final/saema_goals_mean_variance.csv", row.names = FALSE)
 
 # Goals scored: mean 1.30, variance 1.99, ratio 1.53, so more spread than a Poisson expects.
-# This comes from the one 8 goal match. Without it the ratio is 0.86, slightly below 1.
-# Goals conceded: mean 0.83, variance 0.64, ratio 0.77, so less spread than a Poisson expects.
+# This comes from the one 8 goal match. Without it the ratio is 0.864, slightly below 1.
+# Goals conceded: mean 0.826, variance 0.636, ratio 0.770, so less spread than a Poisson expects.
 # Neither ratio is far from 1 with only 46 matches, so Poisson is a reasonable start. Dispersion is tested formally in week 6.
 var(match_data$goals_scored[match_data$goals_scored < 8]) / mean(match_data$goals_scored[match_data$goals_scored < 8])
 
@@ -241,8 +242,8 @@ dist_df <- bind_rows(
 data.frame(dist_df[, 1:2], observed_matches = 46 * dist_df$observed,
            expected_matches = round(46 * dist_df$poisson_expected, 1))
 
-# Goals scored follow the Poisson shape closely for 0 to 3 goals (14, 15, 11 and 5 matches against 12.5, 16.3, 10.6 and 4.6 expected),
-# but the 8 goal match is far beyond what a Poisson with mean 1.3 expects.
+# Goals scored follow the Poisson shape closely for 0 to 3 goals (14, 15, 11 and 5 matches against 12.5, 16.3, 10.6 and 4.62 expected),
+# but the 8 goal match is far beyond what a Poisson with mean 1.30 expects.
 # Goals conceded have more 1s (22 against 16.6) and fewer 0s (17 against 20.1) than expected, which matches the underdispersion.
 poisson_fit_plot <- ggplot(dist_df, aes(x = goals)) +
   geom_col(aes(y = observed), fill = "#4C78A8", alpha = 0.8, width = 0.7) +
@@ -262,7 +263,7 @@ ggsave("outputs/week03/final/saema_goals_poisson_fit.png", poisson_fit_plot, wid
 
 # ----- 4.4 Null Poisson GLMs -----
 
-# Intercept-only Poisson GLMs with log link. exp(intercept) equals the sample mean (1.30 and 0.83),
+# Intercept-only Poisson GLMs with log link. exp(intercept) equals the sample mean (1.30 and 0.826),
 # which confirms the log link maps the linear predictor back to the mean number of goals.
 m_scored_null <- glm(goals_scored ~ 1, family = poisson(link = "log"), data = match_data)
 m_conceded_null <- glm(goals_conceded ~ 1, family = poisson(link = "log"), data = match_data)
@@ -289,7 +290,7 @@ write.csv(as.data.frame.matrix(team_position), "outputs/week03/final/sufia_team_
 
 # ----- 5.2 Injury and minutes by team -----
 
-# Team injury rates range from 8% to 44%, and team mean minutes from about 2040 to 2800.
+# Team injury rates range from 8.33% to 44.4%, and team mean minutes from about 2040 to 2800.
 team_summary <- data.frame(
   team = levels(player_data$team),
   players = as.numeric(players_per_team),
@@ -320,19 +321,19 @@ dev.off()
 
 # ----- 5.3 How much do teams differ? -----
 
-# One-way ANOVA of minutes played by team: p = 0.053, so the team differences are borderline.
+# One-way ANOVA of minutes played by team: p = 0.0534, so the team differences are borderline.
 team_aov <- anova(lm(minutes_played ~ team, data = player_data))
 team_aov
 
 # The intraclass correlation (ICC) is the share of the variation in minutes that lies between teams.
-# It's about 0.02, so players in the same team are only slightly more alike than players in different teams.
+# It's 0.0203, so players in the same team are only slightly more alike than players in different teams.
 ms_between <- team_aov["team", "Mean Sq"]
 ms_within <- team_aov["Residuals", "Mean Sq"]
 n_i <- as.numeric(players_per_team)
 n0 <- (sum(n_i) - sum(n_i^2) / sum(n_i)) / (length(n_i) - 1)
 (ms_between - ms_within) / (ms_between + (n0 - 1) * ms_within)
 
-# Chi-squared test of injury by team: p = 0.31, so no evidence that injury rates differ between teams.
+# Chi-squared test of injury by team: p = 0.310, so no evidence that injury rates differ between teams.
 # 15 expected counts are below 5, so the p-value is approximate.
 team_injury_test <- chisq.test(table(player_data$team, player_data$injured))
 team_injury_test
@@ -348,17 +349,17 @@ table(match_data$opponent_rank)
 setdiff(1:24, match_data$opponent_rank)
 sum(player_data$team == "Ashford United")
 
-# Players are grouped within teams, so they may not be fully independent, but the team effect is weak (ICC about 0.02).
+# Players are grouped within teams, so they may not be fully independent, but the team effect is weak (ICC 0.0203).
 # Treating players as independent is fine for weeks 4 to 6, and team is allowed for later with a random intercept (week 11).
 
 
 # ---- Overall conclusion ----
 
 # Each response has a natural GLM: normal for minutes played, binomial with logit link for injured, and Poisson with log link for goals.
-# The normal GLM for minutes played reproduces the week 2 linear model exactly (AIC 9707.8, R^2 0.28).
+# The normal GLM for minutes played reproduces the week 2 linear model exactly (AIC 9710, R^2 0.280).
 # 18.5% of players were injured (95% CI 15.6% to 21.8%). Unadjusted injury rates rise with training load, previous injuries and age,
-# and each extra training load level is associated with 42% higher odds of injury on its own (OR 1.42, 95% CI 1.16 to 1.75).
-# Goals scored (variance to mean ratio 1.53, or 0.86 without the one 8 goal match) and conceded (0.77) are close enough to Poisson to start with,
+# and each extra training load level is associated with 42.1% higher odds of injury on its own (OR 1.42, 95% CI 1.16 to 1.75).
+# Goals scored (variance to mean ratio 1.53, or 0.864 without the one 8 goal match) and conceded (0.770) are close enough to Poisson to start with,
 # and dispersion is tested in week 6.
-# Teams differ little in minutes played (ANOVA p = 0.053, ICC about 0.02) or injury (p = 0.31),
+# Teams differ little in minutes played (ANOVA p = 0.0534, ICC 0.0203) or injury (p = 0.310),
 # so players are treated as independent until the mixed models in week 11.

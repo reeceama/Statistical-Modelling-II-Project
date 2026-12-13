@@ -49,15 +49,16 @@ drop1(conceded_model, test = "Chisq")
 # Exponentiating the coefficients gives rate ratios, which multiply the expected goals conceded.
 # At home, Ashford concede about half as many goals as away (RR 0.52, 95% CI 0.26 to 1.00).
 # Each place lower the opponent ranks reduces goals conceded by about 5% (RR 0.95, 95% CI 0.91 to 0.99).
+conceded_ci <- confint(conceded_model)
 conceded_rr <- data.frame(
   rate_ratio = exp(coef(conceded_model)),
-  lower_95 = exp(confint(conceded_model))[, 1],
-  upper_95 = exp(confint(conceded_model))[, 2]
+  lower_95 = exp(conceded_ci)[, 1],
+  upper_95 = exp(conceded_ci)[, 2]
 )
 round(conceded_rr, 3)
 
 # Per 5 places lower, goals conceded fall by about 23% (RR 0.77, 95% CI 0.61 to 0.97).
-round(exp(5 * c(coef(conceded_model)["opponent_rank"], confint(conceded_model)["opponent_rank", ])), 3)
+round(exp(5 * c(coef(conceded_model)["opponent_rank"], conceded_ci["opponent_rank", ])), 3)
 
 # Saves the rate ratio table rounded to 3 decimal places.
 write.csv(round(conceded_rr, 3), "outputs/week06/reece_conceded_rate_ratios.csv")
@@ -74,7 +75,7 @@ pchisq(deviance(conceded_model), df.residual(conceded_model), lower.tail = FALSE
 sum(residuals(conceded_model, type = "pearson")^2) / df.residual(conceded_model)
 
 # A quasi-Poisson model allows for this, and gives smaller standard errors and the same estimates.
-# Home/away becomes clearly significant (p = 0.016), so the Poisson p-values and intervals are on the cautious side.
+# Home/away becomes clearly significant (p = 0.015), so the Poisson p-values and intervals are on the cautious side.
 conceded_quasi <- update(conceded_model, family = quasipoisson)
 summary(conceded_quasi)
 

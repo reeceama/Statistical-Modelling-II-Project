@@ -51,7 +51,8 @@ ggsave("outputs/week05/final/saema_residuals_vs_fitted.png", residual_plot, widt
 
 # ----- 1.3 Normal Q-Q plot -----
 
-# The points follow the line closely, so the residuals are close to normal (Shapiro-Wilk p = 0.51).
+# The points follow the line closely, so the residuals are close to normal (Shapiro-Wilk p = 0.512).
+shapiro.test(diagnostics$residual)
 qq_plot <- ggplot(diagnostics, aes(sample = standardised_residual)) +
   stat_qq() +
   stat_qq_line() +
@@ -61,8 +62,9 @@ ggsave("outputs/week05/final/saema_normal_qq_plot.png", qq_plot, width = 8, heig
 
 # ----- 1.4 Large standardised residuals -----
 
-# 25 players (4%) have standardised residuals beyond ±2, about the 5% expected, and none are beyond ±3,
+# 25 players (4.03%) have standardised residuals beyond ±2, about the 5% expected, and none are beyond ±3,
 # so the saved table of residuals beyond ±3 is empty. The largest are -2.86 and 2.59.
+range(diagnostics$standardised_residual)
 sum(abs(diagnostics$standardised_residual) > 2)
 large_residual_rows <- which(abs(diagnostics$standardised_residual) > 3)
 large_residual_rows
@@ -73,13 +75,13 @@ write.csv(flagged_residuals, "outputs/week05/final/saema_large_standardised_resi
 # ----- 1.5 Unequal variance across positions -----
 
 # Bartlett's test compares the residual variance in the four positions.
-# p = 0.17, so the differences in spread are not significant.
+# p = 0.171, so the differences in spread are not significant.
 residual_sd_by_position <- tapply(diagnostics$residual, player_data$position, sd)
 round(residual_sd_by_position)
 bartlett.test(diagnostics$residual ~ player_data$position)
 
 # As a check, the model is refitted by weighted least squares, weighting each player by 1 / (residual variance of their position).
-# The estimates barely move (training load 143.5 to 141.0) and every term stays significant (p < 0.001),
+# The estimates barely move (training load 144 to 141) and every term stays significant (p < 0.001),
 # so the unequal variance does not change the conclusions and the unweighted model is kept.
 position_weights <- 1 / tapply(diagnostics$residual, player_data$position, var)[as.character(player_data$position)]
 weighted_model <- update(linear_model, weights = position_weights)
@@ -99,11 +101,11 @@ write.csv(weighted_comparison, "outputs/week05/final/saema_weighted_comparison.c
 
 # ----- 2.1 Deviance and Pearson residuals -----
 
-# Fitted injury probabilities range from 3% to 69%, with a median of 15%.
+# Fitted injury probabilities range from 3.03% to 69.1%, with a median of 15.4%.
 fitted_p <- fitted(logistic_model)
 summary(fitted_p)
 
-# The sum of squared deviance residuals is the residual deviance (539.3), and of Pearson residuals the Pearson statistic (656.0).
+# The sum of squared deviance residuals is the residual deviance (539), and of Pearson residuals the Pearson statistic (656).
 # 26 deviance and 50 Pearson residuals are beyond ±2.
 dev_res <- residuals(logistic_model, type = "deviance")
 pear_res <- residuals(logistic_model, type = "pearson")
@@ -144,7 +146,7 @@ round(binned, 3)
 write.csv(round(binned, 3), "outputs/week05/final/sufia_binned_residuals.csv", row.names = FALSE)
 
 # 1 of the 20 bins is outside the band, about the 1 expected by chance. It's the lowest risk bin,
-# where 13% were injured against 4.5% predicted, the same underprediction found in week 4.
+# where 12.9% were injured against 4.47% predicted, the same underprediction found in week 4.
 sum(abs(binned$mean_resid) > binned$se_band)
 
 png("outputs/week05/final/sufia_binned_residual_plot.png", width = 900, height = 600, res = 120)
@@ -183,9 +185,9 @@ outside
 # ----- 2.4 Grouped goodness of fit -----
 
 # Observed and expected injuries in 10 groups of 62 players by fitted risk, as in week 4.
-# The statistic is 17.3 on 8 df (p = 0.027). Week 4 found p = 0.061 with groups cut at quantiles of fitted risk,
+# The statistic is 17.3 on 8 df (p = 0.0272). Week 4 found p = 0.0609 with groups cut at quantiles of fitted risk,
 # so the result depends on how players are grouped. Week 10 checks this at several numbers of groups.
-# Both groupings show the model underpredicting in the lowest risk group (8 injuries against 3.2 expected) and the highest (34 against 28.8).
+# Both groupings show the model underpredicting in the lowest risk group (8 injuries against 3.23 expected) and the highest (34 against 28.8).
 dec <- cut(rank(fitted_p, ties.method = "first"), breaks = 10, labels = FALSE)
 hl_table <- data.frame(
   n = as.numeric(tapply(player_data$injured, dec, length)),
@@ -268,10 +270,10 @@ table(match_data$goals_scored)
 big_win <- which(match_data$goals_scored == 8)
 match_data[big_win, ]
 
-# The mean and variance of goals scored per game (1.304, 1.994).
+# The mean and variance of goals scored per game (1.30, 1.99).
 c(mean = mean(match_data$goals_scored), variance = var(match_data$goals_scored))
 
-# The mean and variance without the big win (1.156, 0.998).
+# The mean and variance without the big win (1.16, 0.998).
 # The mean changes a small amount when removing the 8-0 result, while the variance falls by roughly half.
 c(mean = mean(match_data$goals_scored[-big_win]), variance = var(match_data$goals_scored[-big_win]))
 
@@ -280,7 +282,7 @@ goals_model <- glm(goals_scored ~ home_away + opponent_rank, data = match_data, 
 goals_model_no_big_win <- update(goals_model, data = match_data[-big_win, ])
 
 # Rate ratios with and without the 8-0 match, with likelihood ratio test p-values for each term.
-# The home rate ratio falls from 2.00 to 1.71 (p = 0.009 to 0.058) and the opponent rank rate ratio from 1.056 to 1.034 (p = 0.004 to 0.10).
+# The home rate ratio falls from 2.00 to 1.71 (p = 0.00914 to 0.0576) and the opponent rank rate ratio from 1.06 to 1.03 (p = 0.00405 to 0.102).
 # Both effects keep their direction but are no longer significant at 5%, so the goals scored results lean heavily on this one match.
 # The match is a real result, not a data error, so it stays in the models, and this refit is reported alongside them as a sensitivity check.
 big_win_comparison <- data.frame(
@@ -300,7 +302,7 @@ write.csv(big_win_comparison, "outputs/week05/final/reece_goals_without_8_0.csv"
 # Standardised residuals: 25 players beyond ±2 and none beyond ±3.
 minutes_resid <- rstandard(linear_model)
 
-# The most influential player: an Ulverton FC goalkeeper who played 1705 minutes (predicted 3419).
+# The most influential player: an Ulverton FC goalkeeper who played 1705 minutes (predicted 3420).
 player_data[which.max(linear_cooks), ]
 
 # Players with Cook's distance above 4/n, from largest to smallest, with the minutes the model predicted for them.
@@ -333,12 +335,13 @@ top_injury_table <- data.frame(
   cooks = round(logistic_cooks[top_injury], 4)
 )
 top_injury_table
+table(top_injury_table$injured)
 write.csv(top_injury_table, "outputs/week05/final/reece_injury_influential.csv")
 
 # None of the unusual observations are data errors, so all are kept in the data.
-# The 8-0 match is far above Ashford's usual score, and removing it halves the variance of goals scored (1.994 to 0.998).
-# Removing it also makes the home and opponent rank effects on goals scored borderline (p = 0.058 and 0.10), so the goals results should be read with caution.
-# No player is seriously influential in either model, as the largest Cook's distances are only 0.028 and 0.025.
+# The 8-0 match is far above Ashford's usual score, and removing it halves the variance of goals scored (1.99 to 0.998).
+# Removing it also makes the home and opponent rank effects on goals scored borderline (p = 0.0576 and 0.102), so the goals results should be read with caution.
+# No player is seriously influential in either model, as the largest Cook's distances are only 0.0277 and 0.0255.
 # The players that stand out are mostly backup goalkeepers and players at the 3960 minute cap in the minutes model, and unexpected injuries in the injury model.
 
 
@@ -380,7 +383,7 @@ compare_models <- function(original, refitted, odds_ratio = FALSE) {
 }
 
 # Minutes played: no effect changes direction or significance. The training load effect falls from 144 to 115 minutes
-# per level (95% CI 70 to 160), and the position effects grow by 8 to 18%.
+# per level (95% CI 69.7 to 160), and the position effects grow by 7.72 to 18.1%.
 linear_comparison <- compare_models(linear_model, linear_refit)
 linear_comparison
 write.csv(linear_comparison, "outputs/week05/final/sabrina_linear_sensitivity.csv", row.names = FALSE)
@@ -395,8 +398,8 @@ write.csv(logistic_comparison, "outputs/week05/final/sabrina_logistic_sensitivit
 
 # ----- 5.3 Fit summaries -----
 
-# Minutes played: R^2 rises from 0.28 to 0.33 and the residual SE falls from 604 to 547 minutes.
-# Injury: the injury rate falls from 18.5% to 11.8%, and the residual deviance from 539.3 to 288.8.
+# Minutes played: R^2 rises from 0.280 to 0.327 and the residual SE falls from 604 to 547 minutes.
+# Injury: the injury rate falls from 18.5% to 11.8%, and the residual deviance from 539 to 289.
 # The models are fitted to different data, so these numbers describe the change rather than show one model is better.
 data.frame(
   model = c("Original", "Without flagged players"),
@@ -443,20 +446,20 @@ legend("center", legend = c("Original model", "Refitted model"), col = c("steelb
        pch = c(16, 17), lwd = 2, horiz = TRUE, bty = "n")
 dev.off()
 
-# The minutes played model is robust: the same effects, with sizes changing by up to 20%.
+# The minutes played model is robust: the same effects, with sizes changing by up to 20.0%.
 # The injury model keeps the same directions and significance, but its odds ratios are sensitive to the removed players.
 # The removed players are genuine outcomes, not errors, so the original models are kept as the main analyses.
 
 
 # ---- Overall conclusion ----
 
-# The minutes played model from week 2 is adequate: no curvature, close to normal residuals (Shapiro-Wilk p = 0.51),
-# mildly unequal spread by position (SD 522 to 643, Bartlett p = 0.17) that a weighted refit shows doesn't change the conclusions,
+# The minutes played model from week 2 is adequate: no curvature, close to normal residuals (Shapiro-Wilk p = 0.512),
+# mildly unequal spread by position (SD 522 to 643, Bartlett p = 0.171) that a weighted refit shows doesn't change the conclusions,
 # and no player with a standardised residual beyond ±3.
 # The injury model from week 4 shows no clear pattern in binned residuals, but underpredicts injury in the lowest and highest risk groups,
-# and the grouped fit test is borderline (p = 0.027 here, 0.061 in week 4, depending on the grouping).
-# No player is seriously influential in either model (largest Cook's distances 0.028 and 0.025), and none are data errors.
+# and the grouped fit test is borderline (p = 0.0272 here, 0.0609 in week 4, depending on the grouping).
+# No player is seriously influential in either model (largest Cook's distances 0.0277 and 0.0255), and none are data errors.
 # Removing the flagged players leaves the minutes model's conclusions unchanged, while the injury odds ratios grow but keep their direction and significance.
-# The 8-0 match halves the variance of goals scored when removed (1.99 to 1.00). Without it, the home and opponent rank effects on goals scored
-# fall to 1.71 and 1.034 and become borderline (p = 0.058 and 0.10), so it's kept but reported as a sensitivity check.
+# The 8-0 match halves the variance of goals scored when removed (1.99 to 0.998). Without it, the home and opponent rank effects on goals scored
+# fall to 1.71 and 1.03 and become borderline (p = 0.0576 and 0.102), so it's kept but reported as a sensitivity check.
 # All players and matches are kept.

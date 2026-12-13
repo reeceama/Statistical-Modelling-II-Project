@@ -18,7 +18,7 @@ dir.create("outputs/week04/final", showWarnings = FALSE, recursive = TRUE)
 
 # ----- 1.1 Injury rates -----
 
-# 115 of the 620 players (19%) were injured. Injured is binary, so a binomial GLM with logit link suits it.
+# 115 of the 620 players (18.5%) were injured. Injured is binary, so a binomial GLM with logit link suits it.
 table(player_data$injured)
 mean(player_data$injured)
 
@@ -42,14 +42,15 @@ summary(full_logit)
 
 # Age (OR 1.11 per year), training load (OR 1.35 per level) and previous injuries (OR 1.66 each) raise injury risk.
 # BMI and position have 95% CIs that include 1.
+full_ci <- confint(full_logit)
 full_or <- data.frame(
   odds_ratio = exp(coef(full_logit)),
-  lower_95   = exp(confint.default(full_logit))[, 1],
-  upper_95   = exp(confint.default(full_logit))[, 2]
+  lower_95   = exp(full_ci)[, 1],
+  upper_95   = exp(full_ci)[, 2]
 )
 round(full_or, 3)
 
-# The full model is much better than the null model: deviance falls from 594.7 to 536.2 (p < 0.001), with AIC 552.2.
+# The full model is much better than the null model: deviance falls from 595 to 536 (p < 0.001), with AIC 552.
 null_logit <- glm(injured ~ 1, data = player_data, family = binomial)
 anova(null_logit, full_logit, test = "Chisq")
 
@@ -57,17 +58,17 @@ anova(null_logit, full_logit, test = "Chisq")
 # ---- Summer: 2. model selection ----
 
 # Likelihood ratio tests for removing each variable from the full model.
-# BMI (p = 0.58) and position (p = 0.45) can be removed, and age, training load and previous injuries can't.
+# BMI (p = 0.582) and position (p = 0.452) can be removed, and age, training load and previous injuries can't.
 drop1(full_logit, test = "Chisq")
 
 # Removing position, then BMI.
 model_no_position <- update(full_logit, . ~ . - position)
 model_no_position_bmi <- update(model_no_position, . ~ . - bmi)
 
-# AIC falls from 552.2 (full) to 548.9 (without position) to 547.3 (without position and BMI).
+# AIC falls from 552 (full) to 549 (without position) to 547 (without position and BMI).
 AIC(full_logit, model_no_position, model_no_position_bmi)
 
-# Removing BMI and position together doesn't significantly worsen the fit (p = 0.55).
+# Removing BMI and position together doesn't significantly worsen the fit (p = 0.551).
 anova(model_no_position_bmi, full_logit, test = "Chisq")
 
 # All three remaining variables are still significant, so the final model keeps age, training load and previous injuries.
@@ -137,7 +138,7 @@ cat_load_model <- glm(
   family = binomial
 )
 
-# Categories don't fit significantly better (p = 0.24) and have a higher AIC (549.1 vs 547.3),
+# Categories don't fit significantly better (p = 0.242) and have a higher AIC (549 vs 547),
 # so treating training load as a number is justified.
 anova(model_no_position_bmi, cat_load_model, test = "Chisq")
 AIC(model_no_position_bmi, cat_load_model)
@@ -147,11 +148,12 @@ AIC(model_no_position_bmi, cat_load_model)
 
 # ----- 4.1 Residual deviance -----
 
-# The residual deviance is 539.3 on 616 degrees of freedom (ratio 0.88).
+# The residual deviance is 539 on 616 degrees of freedom (ratio 0.875).
 # Each player is a single 0/1 observation, so the deviance can't be compared with a chi-squared distribution to test fit.
 # Grouping players by predicted risk below checks the fit more directly.
 deviance(model_no_position_bmi)
 df.residual(model_no_position_bmi)
+deviance(model_no_position_bmi) / df.residual(model_no_position_bmi)
 
 
 # ----- 4.2 Observed and expected injuries in risk groups -----
@@ -178,7 +180,7 @@ write.csv(round(grouped_gof, 3), "outputs/week04/final/sabrina_observed_vs_expec
 # ----- 4.3 Hosmer-Lemeshow test -----
 
 # Compares observed and expected injuries and non-injuries across the 10 groups, on 10 - 2 = 8 degrees of freedom.
-# HL = 14.9 (p = 0.061), so there's no significant lack of fit at the 5% level, but the result is borderline.
+# HL = 14.9 (p = 0.0609), so there's no significant lack of fit at the 5% level, but the result is borderline.
 # Two expected counts are below 5, so the chi-squared approximation is rough.
 o <- grouped_gof$observed_injuries
 e <- grouped_gof$expected_injuries
@@ -192,7 +194,7 @@ pchisq(hl_statistic, df = nrow(grouped_gof) - 2, lower.tail = FALSE)
 
 # Left: observed injury rate against mean predicted risk for each group. Points on the line mean good calibration.
 # Right: observed and expected injuries in each group.
-# The model underpredicts in the lowest-risk group (8 injuries against 3.3 expected) and the highest (34 against 28.8),
+# The model underpredicts in the lowest-risk group (8 injuries against 3.30 expected) and the highest (34 against 28.8),
 # and overpredicts in several of the middle groups (2, 5, 7 and 8).
 png("outputs/week04/final/sabrina_goodness_of_fit.png", width = 1500, height = 750, res = 120)
 par(mfrow = c(1, 2))
@@ -230,7 +232,7 @@ new_data$upper_95 <- plogis(pred$fit + 1.96 * pred$se.fit)
 round(new_data, 3)
 
 # Risk rises with both training load and previous injuries.
-# A player with no previous injuries goes from 6% at load 1 to 18% at load 5, and one with four goes from 31% to 62%.
+# A player with no previous injuries goes from 5.58% at load 1 to 17.5% at load 5, and one with four goes from 31.4% to 62.2%.
 injury_probability_plot <- ggplot(
   new_data,
   aes(x = training_load, y = probability, colour = factor(prev_injuries), group = prev_injuries)
@@ -251,10 +253,10 @@ ggsave("outputs/week04/final/saema_predicted_injury_probability.png", injury_pro
 
 # ---- Overall conclusion ----
 
-# The final injury model keeps age, training load and previous injuries. BMI and position were removed (p = 0.55),
-# with the lowest AIC (547.3). Training load works as a number rather than as categories (p = 0.24).
-# Odds of injury rise by about 67% per previous injury (95% CI 1.40 to 2.00), 38% per training load level (1.11 to 1.71)
-# and 69% per 5 years of age (1.28 to 2.26). A player at load 5 has about 3.6 times the odds of one at load 1 (1.52 to 8.62).
-# The model fits adequately overall (Hosmer-Lemeshow p = 0.061), but underpredicts injury in the lowest and highest risk groups.
-# Predicted risk ranges from 6% (load 1, no previous injuries) to 62% (load 5, four previous injuries) at average age.
+# The final injury model keeps age, training load and previous injuries. BMI and position were removed (p = 0.551),
+# with the lowest AIC (547). Training load works as a number rather than as categories (p = 0.242).
+# Odds of injury rise by 66.7% per previous injury (95% CI 1.40 to 2.00), 37.7% per training load level (1.11 to 1.71)
+# and 69.3% per 5 years of age (1.28 to 2.26). A player at load 5 has 3.60 times the odds of one at load 1 (1.53 to 8.62).
+# The model fits adequately overall (Hosmer-Lemeshow p = 0.0609), but underpredicts injury in the lowest and highest risk groups.
+# Predicted risk ranges from 5.58% (load 1, no previous injuries) to 62.2% (load 5, four previous injuries) at average age.
 # Players are treated as independent, though they're grouped within teams, which later weeks check with mixed models.

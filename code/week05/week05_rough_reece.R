@@ -124,6 +124,7 @@ top_injury_table <- data.frame(
   cooks = round(injury_cooks[top_injury], 4)
 )
 top_injury_table
+table(top_injury_table$injured)
 
 # Saves the influential players in the injury model.
 write.csv(top_injury_table, "outputs/week05/reece_injury_influential.csv")
