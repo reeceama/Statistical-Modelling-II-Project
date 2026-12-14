@@ -1,0 +1,25 @@
+"position","load_band","injured","Freq"
+"GK","Low","Not injured",9
+"DEF","Low","Not injured",57
+"FWD","Low","Not injured",23
+"MID","Low","Not injured",46
+"GK","Medium","Not injured",16
+"DEF","Medium","Not injured",68
+"FWD","Medium","Not injured",55
+"MID","Medium","Not injured",62
+"GK","High","Not injured",20
+"DEF","High","Not injured",57
+"FWD","High","Not injured",33
+"MID","High","Not injured",59
+"GK","Low","Injured",3
+"DEF","Low","Injured",9
+"FWD","Low","Injured",3
+"MID","Low","Injured",3
+"GK","Medium","Injured",4
+"DEF","Medium","Injured",9
+"FWD","Medium","Injured",9
+"MID","Medium","Injured",16
+"GK","High","Injured",10
+"DEF","High","Injured",16
+"FWD","High","Injured",13
+"MID","High","Injured",20
