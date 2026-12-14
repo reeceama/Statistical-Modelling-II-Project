@@ -332,3 +332,77 @@ dev.off()
 
 # There's no evidence that injury rates differ between teams (p = 0.310), which matches week 3.
 # The team effect on injury is checked again with a random intercept in week 11.
+
+
+# ---- Summer: 5. previous injuries and injury ----
+
+# ----- 5.1 Table and injury rates -----
+
+# Are players with more previous injuries more likely to be injured this season?
+injury_table <- table(Previous_Injuries = player_data$prev_injuries, Injured = player_data$injured)
+injury_table
+
+# Injury rates rise with each previous injury: 10.8% with none, 19.3% with one, 27.7% with two, 38.5% with three and 42.9% with four.
+injury_proportions <- prop.table(injury_table, margin = 1)
+round(injury_proportions * 100, 2)
+
+
+# ----- 5.2 Chi-squared test -----
+
+# X^2 = 35.3 on 4 df (p = 4.11 x 10^-7), so there's strong evidence that previous injuries and injury are associated.
+chi_prev <- chisq.test(injury_table)
+chi_prev
+
+# 1 of the 10 expected counts is below 5 (3.90 injured with four previous injuries), so a simulated p-value is used as a check.
+round(chi_prev$expected, 2)
+sum(chi_prev$expected < 5)
+
+# With 10,000 simulations the p-value is 0.000100, the smallest possible, so the conclusion is the same.
+set.seed(6134)
+chi_prev_simulated <- chisq.test(injury_table, simulate.p.value = TRUE, B = 10000)
+chi_prev_simulated
+
+
+# ----- 5.3 Trend test -----
+
+# The injury rate rises steadily with the number of previous injuries: X^2 = 35.1 on 1 df (p = 3.15 x 10^-9).
+# Almost all of the chi-squared statistic (35.1 of 35.3) is the linear trend.
+prev_trend <- prop.trend.test(
+  x = injury_table[, "1"],
+  n = rowSums(injury_table),
+  score = as.numeric(rownames(injury_table))
+)
+prev_trend
+
+
+# ----- 5.4 Standardised residuals -----
+
+# Players with no previous injuries have far fewer injuries than expected (-4.70),
+# and those with two, three and four have more (+2.47, +3.31 and +2.92). One previous injury is close to expected (+0.300).
+round(chi_prev$stdres, 2)
+
+
+# ----- 5.5 Saving the results -----
+
+injury_summary <- data.frame(
+  Previous_Injuries = rownames(injury_table),
+  Not_Injured = as.integer(injury_table[, "0"]),
+  Injured = as.integer(injury_table[, "1"]),
+  Injury_Rate_Percent = round(injury_proportions[, "1"] * 100, 2)
+)
+injury_summary
+write.csv(injury_summary, "outputs/week08/final/summer_injury_table.csv", row.names = FALSE)
+write.csv(round(as.data.frame.matrix(chi_prev$expected), 2), "outputs/week08/final/summer_expected_counts.csv")
+write.csv(round(as.data.frame.matrix(chi_prev$stdres), 2), "outputs/week08/final/summer_standardised_residuals.csv")
+
+
+test_summary <- data.frame(
+  Test = c("Pearson chi-squared", "Trend test", "Simulated chi-squared"),
+  Statistic = c(as.numeric(chi_prev$statistic), as.numeric(prev_trend$statistic), as.numeric(chi_prev_simulated$statistic)),
+  P_Value = c(chi_prev$p.value, prev_trend$p.value, chi_prev_simulated$p.value)
+)
+test_summary
+write.csv(test_summary, "outputs/week08/final/summer_test_results.csv", row.names = FALSE)
+
+# Previous injuries are strongly associated with injury (p = 4.11 x 10^-7), with a clear rising trend.
+# This agrees with week 4, where previous injuries had the largest effect in the injury model. Association isn't causation.
