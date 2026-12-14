@@ -253,3 +253,76 @@ write.csv(conditional_odds_ratios, "outputs/week09/final/saema_conditional_odds_
 # At load 1 there are only 2 goalkeepers, so the load 1 intervals are very wide.
 # The load 1 midfielder estimate is effectively 0 with no usable interval, so it shouldn't be interpreted.
 # This agrees with section 2: position isn't associated with injury once training load is allowed for.
+
+
+# ---- Sufia: 5. match data: home/away x opponent strength band x result ----
+
+# ----- 5.1 The three-way table -----
+
+match_data$result <- factor(
+  ifelse(match_data$goals_scored > match_data$goals_conceded, "Win",
+         ifelse(match_data$goals_scored == match_data$goals_conceded, "Draw", "Loss")),
+  levels = c("Loss", "Draw", "Win")
+)
+# Ashford are rank 9, so the bands are Top (1-8), Middle (10-16) and Bottom (17-24).
+match_data$strength <- cut(match_data$opponent_rank, breaks = c(0, 8, 16, 24), labels = c("Top", "Middle", "Bottom"))
+table(match_data$opponent_rank, match_data$strength)
+
+match_three_way <- table(match_data$home_away, match_data$strength, match_data$result, dnn = c("home_away", "strength", "result"))
+ftable(match_three_way)
+write.csv(as.data.frame(match_three_way), "outputs/week09/final/sufia_match_three_way_table.csv", row.names = FALSE)
+
+# ----- 5.2 Two-way margins -----
+
+margin.table(match_three_way, c(1, 3))
+margin.table(match_three_way, c(2, 3))
+margin.table(match_three_way, c(1, 2))
+round(prop.table(margin.table(match_three_way, c(1, 3)), 1), 3)
+round(prop.table(margin.table(match_three_way, c(2, 3)), 1), 3)
+chisq.test(margin.table(match_three_way, c(1, 3)))
+chisq.test(margin.table(match_three_way, c(2, 3)))
+# Ashford win 65.2% of home matches against 30.4% away (p = 0.0339).
+# They win 37.5% against top-band opponents, 42.9% against middle and 62.5% against bottom, but this isn't clear on its own
+# (p = 0.128). R warns that this table has small expected counts, so that p-value is approximate.
+
+# ----- 5.3 Log-linear models -----
+
+# Home/away x strength is fixed by the fixtures, so it stays in every model.
+match_counts <- as.data.frame(match_three_way)
+m_indep <- glm(Freq ~ home_away + strength + result, family = poisson, data = match_counts)
+m_hs <- glm(Freq ~ home_away * strength + result, family = poisson, data = match_counts)
+m_hs_hr <- glm(Freq ~ home_away * strength + home_away * result, family = poisson, data = match_counts)
+m_hs_sr <- glm(Freq ~ home_away * strength + strength * result, family = poisson, data = match_counts)
+m_all2 <- glm(Freq ~ (home_away + strength + result)^2, family = poisson, data = match_counts)
+m_sat <- glm(Freq ~ home_away * strength * result, family = poisson, data = match_counts)
+
+match_models <- list(m_indep, m_hs, m_hs_hr, m_hs_sr, m_all2, m_sat)
+match_fits <- data.frame(
+  model = c("H + S + R", "HS + R", "HS + HR", "HS + SR", "HS + HR + SR", "HSR (saturated)"),
+  deviance = sapply(match_models, deviance),
+  df = sapply(match_models, df.residual)
+)
+match_fits$p_value <- pchisq(match_fits$deviance, match_fits$df, lower.tail = FALSE)
+match_fits
+write.csv(match_fits, "outputs/week09/final/sufia_loglinear_models.csv", row.names = FALSE)
+
+anova(m_hs, m_hs_hr, test = "Chisq")
+anova(m_hs_hr, m_all2, test = "Chisq")
+anova(m_all2, m_sat, test = "Chisq")
+min(fitted(m_hs_hr))
+# Adding home/away x result improves the fit (p = 0.0295), and HS + HR fits well (deviance 9.45 on 8 df, p = 0.306).
+# Adding strength x result doesn't clearly improve it (p = 0.0926), and the three-way interaction isn't needed (p = 0.831).
+# With 46 matches many cells hold 0 to 2 matches (the smallest fitted count is 0.913), so these tests have low power.
+
+# ----- 5.4 Plot -----
+
+result_cols <- c("firebrick", "grey70", "forestgreen")
+png("outputs/week09/final/sufia_results_by_venue_strength.png", width = 1100, height = 550, res = 120)
+par(mfrow = c(1, 2))
+barplot(t(prop.table(margin.table(match_three_way, c(1, 3)), 1)), beside = TRUE, col = result_cols,
+        legend.text = TRUE, args.legend = list(x = "topleft", bty = "n", cex = 0.8),
+        main = "Result by home/away", ylab = "Proportion of matches", ylim = c(0, 0.8))
+barplot(t(prop.table(margin.table(match_three_way, c(2, 3)), 1)), beside = TRUE, col = result_cols,
+        legend.text = TRUE, args.legend = list(x = "top", bty = "n", cex = 0.8),
+        main = "Result by opponent strength", ylab = "Proportion of matches", ylim = c(0, 0.8))
+dev.off()
