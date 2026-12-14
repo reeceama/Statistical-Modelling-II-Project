@@ -65,3 +65,42 @@ observed_fitted
 write.csv(observed_fitted, "outputs/week09/final/summer_observed_fitted.csv", row.names = FALSE)
 # The three-way interaction isn't needed (p = 0.548), so the link between any two variables is the same at every level of the third.
 # Three fitted counts are below 5 (the smallest is 2.09), so these p-values are approximate.
+
+
+# ---- Reece: 2. log-linear model selection ----
+
+# ----- 2.1 Which associations can be removed? -----
+
+# Starts from the all two-way model in section 1 and removes each two-way association in turn.
+drop1(model_two_way, test = "Chisq")
+# Training load x injury can't be removed (p = 0.00187). Position x injury can (p = 0.410).
+# Position x training load is borderline (p = 0.0913).
+
+# ----- 2.2 The reduced model -----
+
+# Removes position x injury and keeps the other two associations.
+# Position x training load stays because injury is the response, so the model keeps the full position x load table.
+reduced_model <- glm(Freq ~ position * load_band + load_band * injured, data = table_data, family = poisson)
+deviance(reduced_model)
+df.residual(reduced_model)
+pchisq(deviance(reduced_model), df.residual(reduced_model), lower.tail = FALSE)
+sum(fitted(reduced_model) < 5)
+min(fitted(reduced_model))
+# The reduced model fits well: deviance 7.85 on 9 df (p = 0.549). Three fitted counts are below 5 (the smallest is 1.41).
+
+# ----- 2.3 Comparing the models -----
+
+anova(reduced_model, model_two_way, test = "Chisq")
+AIC(reduced_model, model_two_way)
+
+loglin_models <- list(reduced = reduced_model, all_two_way = model_two_way)
+model_comparison <- data.frame(
+  deviance = sapply(loglin_models, deviance),
+  df = sapply(loglin_models, df.residual),
+  p_value = sapply(loglin_models, function(m) pchisq(deviance(m), df.residual(m), lower.tail = FALSE)),
+  AIC = sapply(loglin_models, AIC)
+)
+model_comparison
+write.csv(model_comparison, "outputs/week09/final/reece_loglinear_selection.csv")
+# Removing position x injury doesn't worsen the fit (p = 0.410), and the AIC falls from 153 to 150.
+# So injury is associated with training load but not with position once training load is allowed for, which agrees with week 8.
