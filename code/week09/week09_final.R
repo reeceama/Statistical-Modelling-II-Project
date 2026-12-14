@@ -104,3 +104,114 @@ model_comparison
 write.csv(model_comparison, "outputs/week09/final/reece_loglinear_selection.csv")
 # Removing position x injury doesn't worsen the fit (p = 0.410), and the AIC falls from 153 to 150.
 # So injury is associated with training load but not with position once training load is allowed for, which agrees with week 8.
+
+
+# ---- Sabrina: 3. link between log-linear and logistic models ----
+
+# ----- 3.1 Training load and injury: one predictor -----
+
+# The week 8 training load x injured table as counts.
+profile_data <- player_data[, c("age", "training_load", "prev_injuries", "injured")]
+training_counts <- as.data.frame(table(training_load = profile_data$training_load, injured = profile_data$injured))
+names(training_counts)[3] <- "count"
+training_counts$training_load <- as.numeric(as.character(training_counts$training_load))
+training_counts$injured <- as.numeric(as.character(training_counts$injured))
+
+# Independence, then a linear training load x injured association.
+loglinear_independence <- glm(count ~ factor(training_load) + injured, family = poisson, data = training_counts)
+loglinear_training <- glm(count ~ factor(training_load) + injured + injured:training_load, family = poisson, data = training_counts)
+training_lrt <- anova(loglinear_independence, loglinear_training, test = "Chisq")
+training_lrt
+
+# The matching logistic regression gives the same training load coefficient.
+logistic_training <- glm(injured ~ training_load, family = binomial, data = profile_data)
+training_comparison <- data.frame(
+  model = c("Logistic regression", "Poisson log-linear model"),
+  coefficient = c(coef(logistic_training)["training_load"], coef(loglinear_training)["injured:training_load"])
+)
+training_comparison$odds_ratio <- exp(training_comparison$coefficient)
+training_comparison
+# Training load is associated with injury (likelihood ratio p = 0.000717).
+# Both models give a coefficient of 0.351, an odds ratio of 1.42 per training load level.
+
+# ----- 3.2 The week 4 model as a log-linear model -----
+
+week04_logistic <- glm(injured ~ age + training_load + prev_injuries, family = binomial, data = profile_data)
+
+# Players with the same age, training load and previous injuries form one covariate profile.
+profile_counts <- profile_data |>
+  group_by(age, training_load, prev_injuries) |>
+  summarise(injured_count = sum(injured), not_injured_count = sum(injured == 0), .groups = "drop") |>
+  mutate(profile = factor(row_number()))
+nrow(profile_counts)
+
+# Two rows per profile, one for injured and one for not injured.
+profile_long <- profile_counts |>
+  pivot_longer(cols = c(not_injured_count, injured_count), names_to = "injury_status", values_to = "count") |>
+  mutate(injured = ifelse(injury_status == "injured_count", 1, 0))
+
+# Each profile has its own baseline, so the injured terms give the log odds of injury.
+week09_loglinear <- glm(
+  count ~ profile + injured + injured:age + injured:training_load + injured:prev_injuries,
+  family = poisson, data = profile_long, control = glm.control(maxit = 100)
+)
+week09_loglinear$converged
+# The 620 players form 224 covariate profiles, and the model converges.
+
+# ----- 3.3 Comparing coefficients and fitted probabilities -----
+
+logistic_terms <- c("(Intercept)", "age", "training_load", "prev_injuries")
+loglinear_terms <- c("injured", "injured:age", "injured:training_load", "injured:prev_injuries")
+coefficient_comparison <- data.frame(
+  term = logistic_terms,
+  logistic_coefficient = unname(coef(week04_logistic)[logistic_terms]),
+  loglinear_coefficient = unname(coef(week09_loglinear)[loglinear_terms]),
+  logistic_standard_error = unname(sqrt(diag(vcov(week04_logistic)))[logistic_terms]),
+  loglinear_standard_error = unname(sqrt(diag(vcov(week09_loglinear)))[loglinear_terms])
+)
+coefficient_comparison$logistic_odds_ratio <- exp(coefficient_comparison$logistic_coefficient)
+coefficient_comparison$loglinear_odds_ratio <- exp(coefficient_comparison$loglinear_coefficient)
+coefficient_comparison$absolute_difference <- abs(coefficient_comparison$logistic_coefficient - coefficient_comparison$loglinear_coefficient)
+coefficient_comparison
+max(coefficient_comparison$absolute_difference)
+write.csv(coefficient_comparison, "outputs/week09/final/sabrina_coefficient_comparison.csv", row.names = FALSE)
+
+profile_long$fitted_count <- fitted(week09_loglinear)
+probability_comparison <- profile_long |>
+  group_by(profile, age, training_load, prev_injuries) |>
+  summarise(observed_total = sum(count), loglinear_probability = sum(fitted_count[injured == 1]) / sum(fitted_count), .groups = "drop")
+probability_comparison$logistic_probability <- predict(week04_logistic, newdata = probability_comparison, type = "response")
+max(abs(probability_comparison$logistic_probability - probability_comparison$loglinear_probability))
+# The coefficients and standard errors match the week 4 model, and the largest differences (8.88 x 10^-16 for coefficients,
+# 6.11 x 10^-16 for fitted probabilities) are rounding error. So the two models are the same model written two ways.
+
+probability_plot <- ggplot(probability_comparison, aes(x = logistic_probability, y = loglinear_probability)) +
+  geom_abline(intercept = 0, slope = 1, linetype = "dashed", colour = "grey40") +
+  geom_point(aes(size = observed_total), colour = "steelblue", alpha = 0.65) +
+  scale_x_continuous(labels = scales::label_percent(), limits = c(0, 1)) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, 1)) +
+  coord_equal() +
+  labs(
+    title = "Logistic and log-linear model comparison",
+    subtitle = "Fitted injury probabilities by covariate profile",
+    x = "Logistic regression probability", y = "Log-linear model probability",
+    size = "Players per profile", caption = "Dashed line represents identical fitted probabilities"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+ggsave("outputs/week09/final/sabrina_model_equivalence.png", plot = probability_plot, width = 8, height = 7, dpi = 300)
+
+# ----- 3.4 Unadjusted and adjusted training load effects -----
+
+training_effect_comparison <- data.frame(
+  model = c("Unadjusted logistic", "Unadjusted log-linear", "Adjusted logistic (week 4)", "Adjusted log-linear"),
+  coefficient = c(
+    coef(logistic_training)["training_load"], coef(loglinear_training)["injured:training_load"],
+    coef(week04_logistic)["training_load"], coef(week09_loglinear)["injured:training_load"]
+  )
+)
+training_effect_comparison$odds_ratio <- exp(training_effect_comparison$coefficient)
+training_effect_comparison
+write.csv(training_effect_comparison, "outputs/week09/final/sabrina_training_effect_comparison.csv", row.names = FALSE)
+# The odds ratio per training load level falls from 1.42 unadjusted to 1.38 after allowing for age and previous injuries,
+# so most of the training load association remains after adjustment.
