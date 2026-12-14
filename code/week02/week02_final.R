@@ -5,6 +5,7 @@
 # 3. Player data checks, summaries and plots, and a starting linear model for minutes played.
 # 4. Model selection for minutes played, and the final model with 95% CIs.
 # 5. Diagnostics for the final model: residuals, normality, leverage and Cook's distance.
+# 6. Training load and previous injuries as responses: how each relates to the other player variables.
 # The overall conclusion at the end summarises the findings.
 
 source("code/setup.R")
@@ -435,6 +436,87 @@ dev.off()
 round(tapply(residuals(final_model), player_data$position, sd), 1)
 
 
+# ---- Reece: 6. training load and previous injuries as responses ----
+
+# Training load (ordered 1 to 5) and previous injuries (a count from 0 to 4) are predictors above, but each is also
+# a response in its own right later on. This section looks at how they relate to the other player variables before modelling them.
+explore_data <- player_data
+explore_data$age_group <- cut(explore_data$age, breaks = c(-Inf, 22, 27, 32, Inf),
+                              labels = c("22 or under", "23-27", "28-32", "33+"))
+
+
+# ----- 6.1 Training load by player characteristics -----
+
+# Training load mix in each position. Goalkeepers train hardest on average (mean load 3.42) and defenders least (3.10),
+# with forwards 3.23 and midfielders 3.22. Defenders have the most players at load 2 (28.7%), and goalkeepers the most at load 5 (16.1%).
+load_by_position <- table(explore_data$position, explore_data$training_load)
+round(100 * prop.table(load_by_position, 1), 1)
+round(tapply(explore_data$training_load, explore_data$position, mean), 2)
+
+# Mean load changes little with age: 3.09 for 22 or under, 3.21 for 23-27, 3.32 for 28-32 and 3.09 for 33 and over (only 22 players).
+round(tapply(explore_data$training_load, explore_data$age_group, mean), 2)
+table(explore_data$age_group)
+
+# It rises slightly with previous injuries, from 3.15 with none to 3.29-3.33 with two or more.
+round(tapply(explore_data$training_load, explore_data$prev_injuries, mean), 2)
+
+# Spearman correlations of training load with age (0.0651), previous injuries (0.0569) and BMI (-0.0483) are all close to 0.
+# Position is the clearest difference, so a model for training load may explain only a little of it.
+signif(c(age = cor(explore_data$training_load, explore_data$age, method = "spearman"),
+        prev_injuries = cor(explore_data$training_load, explore_data$prev_injuries, method = "spearman"),
+        bmi = cor(explore_data$training_load, explore_data$bmi, method = "spearman")), 3)
+
+# Stacked bars of the training load mix in each position.
+load_position_plot <- ggplot(explore_data, aes(x = position, fill = factor(training_load))) +
+  geom_bar(position = "fill") +
+  scale_fill_brewer(palette = "Blues") +
+  labs(title = "Training load by position", x = "Position", y = "Proportion of players", fill = "Training load") +
+  theme_minimal()
+load_position_plot
+ggsave("outputs/week02/final/reece_training_load_by_position.png", load_position_plot, width = 7, height = 5, dpi = 120)
+
+
+# ----- 6.2 Previous injuries by player characteristics -----
+
+# Previous injuries have mean 0.903 and variance 1.18 (ratio 1.30), so they're more spread out than a Poisson allows.
+# There are more players with none than a Poisson expects (295 against 251) and with four (21 against 6.97), and fewer with one (171 against 227).
+# So a count model for previous injuries needs to allow for overdispersion and extra zeros (negative binomial or zero-inflated).
+c(mean = mean(explore_data$prev_injuries), variance = var(explore_data$prev_injuries),
+  ratio = var(explore_data$prev_injuries) / mean(explore_data$prev_injuries))
+prev_observed <- table(factor(explore_data$prev_injuries, levels = 0:4))
+prev_expected <- nrow(explore_data) * dpois(0:4, mean(explore_data$prev_injuries))
+rbind(observed = as.numeric(prev_observed), poisson_expected = signif(prev_expected, 3))
+
+# Older players don't have more previous injuries, even though they've had longer careers.
+# The mean is highest for 23-27 (1.02), and 0.770-0.790 in the other groups.
+round(tapply(explore_data$prev_injuries, explore_data$age_group, mean), 2)
+
+# Position makes little difference (0.850 for midfielders to 1.02 for goalkeepers).
+# Players at load 1 have the fewest (0.450, but there are only 20), and loads 2 to 5 range from 0.830 to 0.960.
+# Correlations with age (0.0253) and BMI (0.00118) are close to 0.
+round(tapply(explore_data$prev_injuries, explore_data$position, mean), 2)
+round(tapply(explore_data$prev_injuries, explore_data$training_load, mean), 2)
+signif(c(age = cor(explore_data$prev_injuries, explore_data$age, method = "spearman"),
+        bmi = cor(explore_data$prev_injuries, explore_data$bmi, method = "spearman")), 3)
+
+# Mean previous injuries by age group, with approximate 95% CIs (mean ± 1.96 standard errors).
+prev_age_summary <- explore_data |>
+  group_by(age_group) |>
+  summarise(players = n(), mean_prev = mean(prev_injuries), se = sd(prev_injuries) / sqrt(n()), .groups = "drop")
+prev_age_summary
+prev_age_plot <- ggplot(prev_age_summary, aes(x = age_group, y = mean_prev)) +
+  geom_col(fill = "steelblue") +
+  geom_errorbar(aes(ymin = mean_prev - 1.96 * se, ymax = mean_prev + 1.96 * se), width = 0.2) +
+  labs(title = "Mean previous injuries by age group", subtitle = "Error bars: approximate 95% CIs",
+       x = "Age group", y = "Mean previous injuries") +
+  theme_minimal()
+prev_age_plot
+ggsave("outputs/week02/final/reece_previous_injuries_by_age.png", prev_age_plot, width = 7, height = 5, dpi = 120)
+
+# Neither variable is strongly linked to the other player characteristics. Training load differs most by position,
+# and previous injuries are overdispersed, with extra zeros and no clear rise with age.
+
+
 # ---- Overall conclusion ----
 
 # Minutes played: training load and position are the only variables kept. Each extra level of training load is associated with
@@ -448,3 +530,5 @@ round(tapply(residuals(final_model), player_data$position, sd), 1)
 # or by team (p = 0.312).
 # Ashford: about twice as many goals scored at home (1.74 vs 0.870 per match) and fewer conceded (0.565 vs 1.09).
 # Goals are counts, so later weeks use Poisson models.
+# Training load and previous injuries are only weakly linked to the other player variables. Previous injuries are overdispersed
+# (variance to mean ratio 1.30) with more zeros than a Poisson expects (295 against 251).
