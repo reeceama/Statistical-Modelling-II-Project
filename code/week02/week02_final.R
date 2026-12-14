@@ -2,7 +2,7 @@
 #
 # 1. Variable types, match data exploration, and linear models for previous injuries and for goals.
 # 2. Injury rates by age, training load, previous injuries, position and team.
-# 3. Player data checks, summaries and plots, and a starting linear model for minutes played.
+# 3. Player data checks, summaries and plots.
 # 4. Model selection for minutes played, and the final model with 95% CIs.
 # 5. Diagnostics for the final model: residuals, normality, leverage and Cook's distance.
 # 6. Training load and previous injuries as responses: how each relates to the other player variables.
@@ -204,7 +204,7 @@ set.seed(1)
 chisq.test(table(injury_data$team, injury_data$injured), simulate.p.value = TRUE, B = 10000)
 
 
-# ---- Saema: 3. exploration and linear model for minutes played ----
+# ---- Saema: 3. exploration of the player data ----
 
 # ----- 3.1 Checking the data -----
 
@@ -243,16 +243,6 @@ plot(player_data$age, player_data$minutes_played, main = "Age vs Minutes Played"
 abline(lm(minutes_played ~ age, data = player_data), col = "red", lwd = 2)
 dev.off()
 
-
-# ----- 3.4 Normal linear regression -----
-
-# How are age, training load, previous injuries and playing position associated with minutes played?
-# This is a starting model. Section 4 adds BMI and selects which variables to keep.
-starting_model <- lm(minutes_played ~ age + training_load + prev_injuries + position, data = player_data)
-summary(starting_model)
-
-# 95% confidence intervals for the coefficients.
-confint(starting_model)
 
 
 # ---- Reece: 4. linear model for minutes played ----
