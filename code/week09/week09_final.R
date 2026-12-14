@@ -1,7 +1,11 @@
 # Week 09 — Contingency tables II
-# Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name (15 Oct): what it does ----
-# Save outputs to outputs/week09/
+#
+# 1. Three-way table: position x training load band x injured, and the first log-linear models.
+# 2. Log-linear model selection: which two-way associations can be removed.
+# 3. Link to logistic regression: the log-linear model gives the same estimates as the week 4 logistic model.
+# 4. Conditional odds ratios: position and injury within each training load level.
+# 5. Match data: home/away x opponent strength band x result.
+# The overall conclusion is at the end.
 
 source("code/setup.R")
 library(dplyr)
@@ -104,6 +108,7 @@ model_comparison
 write.csv(model_comparison, "outputs/week09/final/reece_loglinear_selection.csv")
 # Removing position x injury doesn't worsen the fit (p = 0.410), and the AIC falls from 153 to 150.
 # So injury is associated with training load but not with position once training load is allowed for, which agrees with week 8.
+
 
 
 # ---- Sabrina: 3. link between log-linear and logistic models ----
@@ -255,6 +260,7 @@ write.csv(conditional_odds_ratios, "outputs/week09/final/saema_conditional_odds_
 # This agrees with section 2: position isn't associated with injury once training load is allowed for.
 
 
+
 # ---- Sufia: 5. match data: home/away x opponent strength band x result ----
 
 # ----- 5.1 The three-way table -----
@@ -326,3 +332,14 @@ barplot(t(prop.table(margin.table(match_three_way, c(2, 3)), 1)), beside = TRUE,
         legend.text = TRUE, args.legend = list(x = "top", bty = "n", cex = 0.8),
         main = "Result by opponent strength", ylab = "Proportion of matches", ylim = c(0, 0.8))
 dev.off()
+
+
+# ---- Overall conclusion ----
+
+# For players, injury is associated with training load but not with position once training load is allowed for.
+# The selected log-linear model keeps training load x injury (p = 0.00187) and drops position x injury (p = 0.410),
+# and within each training load level no position differs clearly from goalkeepers.
+# The week 4 logistic model is the same model as a log-linear model with one baseline per covariate profile,
+# and its training load odds ratio of 1.38 is close to the unadjusted 1.42.
+# For matches, the result depends on home or away (p = 0.0295 in the log-linear model). Opponent strength doesn't add clearly (p = 0.0926).
+# Small cells in both tables mean the p-values are approximate. Association isn't causation.
