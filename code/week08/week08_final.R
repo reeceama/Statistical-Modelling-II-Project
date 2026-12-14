@@ -1,7 +1,11 @@
 # Week 08 — Contingency tables I
-# Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name (15 Oct): what it does ----
-# Save outputs to outputs/week08/
+#
+# 1. Match results: win, draw or loss, and whether the result depends on home or away.
+# 2. Position and injury: table, proportions, chi-squared test, and a check against the week 4 injury model.
+# 3. Training load and injury: table, chi-squared test, strength of association and trend across load levels.
+# 4. Team and injury: table and test, allowing for small expected counts.
+# 5. Previous injuries and injury: table, chi-squared test, trend and standardised residuals.
+# A summary of expected counts and residuals across all five tables, and the overall conclusion, are at the end.
 
 source("code/setup.R")
 library(dplyr)
@@ -406,3 +410,44 @@ write.csv(test_summary, "outputs/week08/final/summer_test_results.csv", row.name
 
 # Previous injuries are strongly associated with injury (p = 4.11 x 10^-7), with a clear rising trend.
 # This agrees with week 4, where previous injuries had the largest effect in the injury model. Association isn't causation.
+
+
+# ---- Summary across the week's tables ----
+
+# The five tests side by side, with the expected count check and the largest standardised residual in each table.
+# Three tables show an association: home/away x result (p = 0.0339), training load (p = 0.00718) and previous injuries (p = 4.11 x 10^-7).
+# Position (p = 0.223) and team (p = 0.310) don't.
+# The match results and position tables have no expected count below 5. Training load and previous injuries each have 1 of 10,
+# which is within the usual guideline, and team has 15 of 48, so its simulated p-value is the one to rely on.
+# The largest residuals are in the previous injuries table (4.70) and for Grantwick FC (3.54).
+all_tests <- list(
+  "Home/away x result" = chi_result,
+  "Position x injured" = position_test,
+  "Training load x injured" = load_chisq,
+  "Team x injured" = team_test,
+  "Previous injuries x injured" = chi_prev
+)
+across_tables <- data.frame(
+  table = names(all_tests),
+  statistic = sapply(all_tests, function(t) as.numeric(t$statistic)),
+  df = sapply(all_tests, function(t) as.numeric(t$parameter)),
+  p_value = sapply(all_tests, function(t) t$p.value),
+  cells = sapply(all_tests, function(t) length(t$expected)),
+  expected_below_5 = sapply(all_tests, function(t) sum(t$expected < 5)),
+  smallest_expected = sapply(all_tests, function(t) min(t$expected)),
+  largest_abs_residual = sapply(all_tests, function(t) max(abs(t$stdres))),
+  row.names = NULL
+)
+across_tables
+write.csv(across_tables, "outputs/week08/final/reece_tests_across_tables.csv", row.names = FALSE)
+
+
+# ---- Overall conclusion ----
+
+# Ashford's results depend on venue: they win 65.2% of home matches against 30.4% away (p = 0.0339, Fisher p = 0.0291).
+# For players, injury is associated with previous injuries (p = 4.11 x 10^-7) and training load (p = 0.00718),
+# and both show a rising trend (p = 3.15 x 10^-9 and 0.000739). Injury rates rise from 10.8% with no previous injuries
+# to 42.9% with four, and from 11.3-15.9% at loads 1 to 3 to 25.7-25.9% at loads 4 and 5.
+# Injury isn't associated with position (p = 0.223) or team (p = 0.310). Adding position to the week 4 model doesn't help (p = 0.433),
+# and only one team, Grantwick FC, stands out.
+# These tables don't adjust for other variables, which the week 4 model and the week 9 three-way tables do.
