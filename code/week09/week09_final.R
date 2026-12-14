@@ -215,3 +215,41 @@ training_effect_comparison
 write.csv(training_effect_comparison, "outputs/week09/final/sabrina_training_effect_comparison.csv", row.names = FALSE)
 # The odds ratio per training load level falls from 1.42 unadjusted to 1.38 after allowing for age and previous injuries,
 # so most of the training load association remains after adjustment.
+
+
+# ---- Saema: 4. conditional odds ratios for position at each training load level ----
+
+# ----- 4.1 Injury rates by position within each training load level -----
+
+# Goalkeepers are the reference position, as set in setup.R.
+conditional_data <- player_data
+
+conditional_summary <- conditional_data |>
+  group_by(training_load, position) |>
+  summarise(n = n(), injured_n = sum(injured), injury_rate = mean(injured), .groups = "drop")
+conditional_summary
+write.csv(as.data.frame(conditional_summary), "outputs/week09/final/saema_conditional_injury_summary.csv", row.names = FALSE)
+# Some groups are small: at training load 1 there are only 2 to 7 players per position.
+
+conditional_plot <- ggplot(conditional_summary, aes(x = position, y = injury_rate, colour = factor(training_load), group = training_load)) +
+  geom_point(size = 2) +
+  geom_line() +
+  labs(title = "Injury rate by position within training-load levels", x = "Position", y = "Observed injury proportion", colour = "Training load")
+ggsave("outputs/week09/final/saema_injury_rate_by_position_training_load.png", plot = conditional_plot, width = 7, height = 5, dpi = 300)
+
+
+# ----- 4.2 A logistic model within each training load level -----
+
+# Profile 95% CIs, as in the earlier weeks. At load 1 none of the 7 midfielders was injured, so that model
+# can't be fitted properly: R warns that fitted probabilities are 0 or 1, and the midfielder estimate has no usable interval.
+conditional_odds_ratios <- bind_rows(lapply(sort(unique(conditional_data$training_load)), function(lev) {
+  mod <- glm(injured ~ position, family = binomial, data = filter(conditional_data, training_load == lev))
+  or <- exp(cbind(coef(mod), suppressMessages(confint(mod))))
+  data.frame(training_load = lev, term = rownames(or), OR = or[, 1], CI_lower_2.5 = or[, 2], CI_upper_97.5 = or[, 3], row.names = NULL)
+}))
+conditional_odds_ratios
+write.csv(conditional_odds_ratios, "outputs/week09/final/saema_conditional_odds_ratios.csv", row.names = FALSE)
+# Every 95% CI includes 1, so at no training load level does any position differ clearly from goalkeepers.
+# At load 1 there are only 2 goalkeepers, so the load 1 intervals are very wide.
+# The load 1 midfielder estimate is effectively 0 with no usable interval, so it shouldn't be interpreted.
+# This agrees with section 2: position isn't associated with injury once training load is allowed for.
