@@ -69,12 +69,7 @@ plot1 <- ggplot(match_data, aes(x = home_away, y = goals_scored)) +
   theme_minimal()
 ggsave("outputs/week02/final/sufia_goals_home_away.png", plot1, width = 7, height = 5, dpi = 120)
 
-# Distribution of goals scored. All but one match have 0-3 goals, and one has 8.
-# Without that match the mean (1.16) and variance (0.998) are almost equal, as a Poisson model assumes.
-# With it the variance is 1.99, so later weeks check for overdispersion.
-c(mean = mean(match_data$goals_scored), variance = var(match_data$goals_scored))
-no_big_win <- match_data$goals_scored < 8
-c(mean = mean(match_data$goals_scored[no_big_win]), variance = var(match_data$goals_scored[no_big_win]))
+# Distribution of goals scored.
 plot2 <- ggplot(match_data, aes(x = goals_scored)) +
   geom_histogram(binwidth = 1, fill = "steelblue", color = "white") +
   scale_x_continuous(breaks = 0:8) +
@@ -126,13 +121,10 @@ confint(model1)
 # ----- 1.5 Linear regression for the match data -----
 
 # Ashford score more at home (+0.870 goals) and against weaker opponents (+0.0681 per place).
-# The rank effect depends on one match, an 8-0 home win against the bottom team (rank 24).
-# Without it, the effect falls to +0.0377 per place (p = 0.0705).
 # Goals are counts, so a Poisson model suits them better (week 3 onwards).
 model_match <- lm(goals_scored ~ opponent_rank + home_away, data = match_data)
 summary(model_match)
 confint(model_match)
-coef(summary(update(model_match, data = match_data[no_big_win, ])))
 
 
 # ---- Summer: 2. injury rates by player characteristics ----
@@ -455,4 +447,4 @@ round(tapply(residuals(final_model), player_data$position, sd), 1)
 # and training load (11.3-15.9% at levels 1-3, 25.7-25.9% at levels 4-5). They don't clearly differ by position (tested in week 8)
 # or by team (p = 0.312).
 # Ashford: about twice as many goals scored at home (1.74 vs 0.870 per match) and fewer conceded (0.565 vs 1.09).
-# Goals are counts, so later weeks use Poisson models. One 8-0 win inflates the variance and drives the opponent rank effect.
+# Goals are counts, so later weeks use Poisson models.

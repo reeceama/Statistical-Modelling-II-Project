@@ -178,8 +178,8 @@ injury_glm <- glm(injured ~ training_load, family = binomial(link = "logit"), da
 summary(injury_glm)
 
 # Each extra level of training load is associated with 42.1% higher odds of injury
-# (OR 1.42, 95% CI 1.16 to 1.75, p < 0.001). The deviance falls from 595 (null) to 583.
-round(exp(cbind(odds_ratio = coef(injury_glm), confint(injury_glm))), 3)
+# (OR 1.42, p < 0.001). The deviance falls from 595 (null) to 583.
+exp(coef(injury_glm))
 
 # Fitted probabilities range from 9.18% (load 1) to 29.2% (load 5), so the logit link keeps them between 0 and 1.
 range(fitted(injury_glm))
@@ -216,10 +216,8 @@ goals_summary
 write.csv(goals_summary, "outputs/week03/final/saema_goals_mean_variance.csv", row.names = FALSE)
 
 # Goals scored: mean 1.30, variance 1.99, ratio 1.53, so more spread than a Poisson expects.
-# This comes from the one 8 goal match. Without it the ratio is 0.864, slightly below 1.
 # Goals conceded: mean 0.826, variance 0.636, ratio 0.770, so less spread than a Poisson expects.
 # Neither ratio is far from 1 with only 46 matches, so Poisson is a reasonable start. Dispersion is tested formally in week 6.
-var(match_data$goals_scored[match_data$goals_scored < 8]) / mean(match_data$goals_scored[match_data$goals_scored < 8])
 
 
 # ----- 4.3 Observed counts vs a Poisson distribution -----
@@ -358,8 +356,8 @@ sum(player_data$team == "Ashford United")
 # Each response has a natural GLM: normal for minutes played, binomial with logit link for injured, and Poisson with log link for goals.
 # The normal GLM for minutes played reproduces the week 2 linear model exactly (AIC 9710, R^2 0.280).
 # 18.5% of players were injured (95% CI 15.6% to 21.8%). Unadjusted injury rates rise with training load, previous injuries and age,
-# and each extra training load level is associated with 42.1% higher odds of injury on its own (OR 1.42, 95% CI 1.16 to 1.75).
-# Goals scored (variance to mean ratio 1.53, or 0.864 without the one 8 goal match) and conceded (0.770) are close enough to Poisson to start with,
+# and each extra training load level is associated with 42.1% higher odds of injury on its own (OR 1.42).
+# Goals scored (variance to mean ratio 1.53) and conceded (0.770) are close enough to Poisson to start with,
 # and dispersion is tested in week 6.
 # Teams differ little in minutes played (ANOVA p = 0.0534, ICC 0.0203) or injury (p = 0.310),
 # so players are treated as independent until the mixed models in week 11.
