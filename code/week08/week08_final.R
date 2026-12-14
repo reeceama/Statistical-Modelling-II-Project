@@ -163,3 +163,118 @@ AIC(injury_model, injury_position)
 
 # Goalkeepers have the highest injury rate (27.4%), but there's no evidence that injury depends on position (p = 0.223).
 # Adding position to the week 4 model doesn't help either (p = 0.433), so both methods agree that position can be left out.
+
+
+# ---- Sabrina: 3. training load and injury ----
+
+# ----- 3.1 Table and injury rates -----
+
+# Training load has five ordered levels, and injury status is 0 (not injured) or 1 (injured).
+load_table <- table(
+  Training_Load = factor(player_data$training_load, levels = 1:5),
+  Injury_Status = factor(player_data$injured, levels = c(0, 1), labels = c("Not injured", "Injured"))
+)
+addmargins(load_table)
+
+# Injury rates at each load level, with exact binomial 95% CIs, which suit the small group at load 1.
+# The injury rate is 15.0% at load 1, 11.3% at load 2, 15.9% at load 3, 25.9% at load 4 and 25.7% at load 5.
+# Only 20 players have load 1, so its CI is wide (3.21% to 37.9%).
+training_summary <- data.frame(
+  training_load = 1:5,
+  not_injured = as.numeric(load_table[, "Not injured"]),
+  injured = as.numeric(load_table[, "Injured"]),
+  total = as.numeric(rowSums(load_table))
+)
+training_summary$injury_rate <- training_summary$injured / training_summary$total
+load_ci <- t(sapply(seq_len(nrow(training_summary)), function(i) {
+  binom.test(training_summary$injured[i], training_summary$total[i])$conf.int
+}))
+training_summary$lower_95 <- load_ci[, 1]
+training_summary$upper_95 <- load_ci[, 2]
+signif(training_summary, 3)
+
+
+# ----- 3.2 Chi-squared test -----
+
+# H0: training load and injury are independent.
+# X^2 = 14.0 on 4 df (p = 0.00718), so there's evidence that injury and training load are associated.
+load_chisq <- chisq.test(load_table, correct = FALSE)
+load_chisq
+
+# A common guideline is that no expected count is below 1 and at most 20% are below 5.
+# 1 of the 10 expected counts is below 5 (3.71 injured at load 1), which is 10.0%, and none are below 1, so the guideline is met.
+round(load_chisq$expected, 2)
+c(below_5 = sum(load_chisq$expected < 5), below_1 = sum(load_chisq$expected < 1),
+  percent_below_5 = 100 * mean(load_chisq$expected < 5))
+
+# A simulated p-value as a check that doesn't rely on the chi-squared approximation.
+# The simulated p-value is 0.00830, close to the chi-squared p-value.
+set.seed(6134)
+load_chisq_sim <- chisq.test(load_table, simulate.p.value = TRUE, B = 10000)
+load_chisq_sim
+
+
+# ----- 3.3 Residuals and strength of association -----
+
+# Adjusted standardised residuals show which load levels have more or fewer injuries than expected.
+# Values beyond about ±2 are worth a look, but they're exploratory rather than separate tests.
+# Load 2 has fewer injuries than expected (-2.43) and load 4 more (+2.77). The other levels are within ±2.
+round(load_chisq$stdres, 2)
+training_summary$expected_injured <- load_chisq$expected[, "Injured"]
+training_summary$adjusted_injury_residual <- load_chisq$stdres[, "Injured"]
+round(training_summary, 3)
+write.csv(round(training_summary, 3), "outputs/week08/final/sabrina_training_injury_summary.csv", row.names = FALSE)
+
+# Cramér's V measures the strength of association, from 0 (none) to 1 (perfect).
+# V = 0.150, so the association is weak even though it's significant.
+cramers_v <- sqrt(as.numeric(load_chisq$statistic) / (sum(load_table) * min(nrow(load_table) - 1, ncol(load_table) - 1)))
+cramers_v
+
+
+# ----- 3.4 Trend across load levels -----
+
+# The chi-squared test picks up any association. The Cochran-Armitage trend test uses the order of the load levels
+# to test for a steady rise or fall in the injury rate.
+# The trend test gives X^2 = 11.4 on 1 df (p = 0.000739). The injury rate rises with training load overall,
+# though not at every step, as load 2 is lower than load 1 and load 5 is about the same as load 4.
+load_trend <- prop.trend.test(x = training_summary$injured, n = training_summary$total, score = training_summary$training_load)
+load_trend
+
+association_results <- data.frame(
+  test = c("Pearson chi-squared test", "Monte Carlo chi-squared test", "Cochran-Armitage trend test"),
+  statistic = c(as.numeric(load_chisq$statistic), as.numeric(load_chisq_sim$statistic), as.numeric(load_trend$statistic)),
+  degrees_of_freedom = c(as.numeric(load_chisq$parameter), NA, as.numeric(load_trend$parameter)),
+  p_value = c(load_chisq$p.value, load_chisq_sim$p.value, load_trend$p.value),
+  cramers_v = c(cramers_v, NA, NA)
+)
+association_results
+write.csv(association_results, "outputs/week08/final/sabrina_association_tests.csv", row.names = FALSE)
+
+
+# ----- 3.5 Plot -----
+
+# Injury rates with exact 95% CIs and the number of players at each level. The dashed line is the overall rate.
+overall_injury_rate <- sum(training_summary$injured) / sum(training_summary$total)
+training_injury_plot <- ggplot(training_summary, aes(x = training_load, y = injury_rate)) +
+  geom_hline(yintercept = overall_injury_rate, linetype = "dashed", colour = "grey50") +
+  geom_line(colour = "steelblue", linewidth = 0.8) +
+  geom_errorbar(aes(ymin = lower_95, ymax = upper_95), width = 0.12, colour = "steelblue", linewidth = 0.8) +
+  geom_point(colour = "steelblue", size = 3) +
+  geom_text(aes(y = upper_95 + 0.025, label = paste0("n = ", total)), size = 3.5) +
+  scale_x_continuous(breaks = 1:5) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, max(training_summary$upper_95) + 0.07)) +
+  labs(
+    title = "Injury proportions by training load",
+    subtitle = "Observed proportions with 95% confidence intervals",
+    x = "Training load",
+    y = "Proportion of injured players",
+    caption = "Dashed line: overall injury proportion"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.title = element_text(face = "bold"), panel.grid.minor = element_blank())
+training_injury_plot
+ggsave("outputs/week08/final/sabrina_training_injury.png", training_injury_plot, width = 8, height = 6, dpi = 300)
+
+# Injury is associated with training load (p = 0.00718), with a rising trend (p = 0.000739), but the association is weak (V = 0.150).
+# This is the unadjusted version of the training load effect in the week 4 model, which also allows for age and previous injuries.
+# Players in the same team may not be independent, which both tests assume. Association isn't causation.
