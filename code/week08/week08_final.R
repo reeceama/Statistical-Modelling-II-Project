@@ -278,3 +278,57 @@ ggsave("outputs/week08/final/sabrina_training_injury.png", training_injury_plot,
 # Injury is associated with training load (p = 0.00718), with a rising trend (p = 0.000739), but the association is weak (V = 0.150).
 # This is the unadjusted version of the training load effect in the week 4 model, which also allows for age and previous injuries.
 # Players in the same team may not be independent, which both tests assume. Association isn't causation.
+
+
+# ---- Sufia: 4. team and injury ----
+
+# ----- 4.1 Table and proportions -----
+
+team_injured <- table(player_data$team, player_data$injured)
+colnames(team_injured) <- c("Not injured", "Injured")
+team_injured
+
+# Injury proportions by team, from lowest to highest. They range from 8.33% (Moorfield FC and Penwick Rangers) to 44.4% (Grantwick FC).
+team_props <- round(prop.table(team_injured, 1), 3)
+team_props[order(team_props[, "Injured"]), ]
+range(prop.table(team_injured, 1)[, "Injured"])
+write.csv(as.data.frame.matrix(team_props), "outputs/week08/final/sufia_team_injury_proportions.csv")
+
+
+# ----- 4.2 Chi-squared test and small expected counts -----
+
+# Team x injured is a 24 x 2 table. X^2 = 25.8 on 23 df (p = 0.310), so there's no evidence that injury rates differ by team.
+team_test <- chisq.test(team_injured)
+team_test
+
+# 15 of the 48 expected counts are below 5 (the smallest is 4.45), so the chi-squared approximation is rough.
+round(team_test$expected, 2)
+sum(team_test$expected < 5)
+min(team_test$expected)
+
+# A simulated p-value doesn't rely on the approximation, and gives the same answer (p = 0.310).
+set.seed(6134)
+chisq.test(team_injured, simulate.p.value = TRUE, B = 10000)
+
+
+# ----- 4.3 Standardised residuals -----
+
+# Only Grantwick FC stands out, with 12 of 27 players injured and a standardised residual of 3.54.
+# With 24 teams, one residual beyond ±2 is about what chance would give.
+team_stdres <- round(team_test$stdres[, "Injured"], 2)
+sort(team_stdres)
+team_stdres[abs(team_stdres) > 2]
+write.csv(data.frame(team = names(team_stdres), std_residual_injured = team_stdres),
+          "outputs/week08/final/sufia_team_std_residuals.csv", row.names = FALSE)
+
+sorted_res <- sort(team_stdres)
+png("outputs/week08/final/sufia_team_std_residuals.png", width = 900, height = 900, res = 120)
+par(mar = c(5, 9, 3, 1))
+bar_pos <- barplot(sorted_res, horiz = TRUE, names.arg = NA, xlim = c(-2.5, 4),
+                   main = "Standardised residuals (injured) by team", xlab = "Standardised residual")
+mtext(names(sorted_res), side = 2, at = bar_pos, las = 1, line = 0.5, cex = 0.65)
+abline(v = c(-2, 2), lty = 2)
+dev.off()
+
+# There's no evidence that injury rates differ between teams (p = 0.310), which matches week 3.
+# The team effect on injury is checked again with a random intercept in week 11.
