@@ -404,3 +404,48 @@ minutes_comparison <- data.frame(
 # the same predictive accuracy and a simpler interpretation. Neither model allows for the 3960 minute cap or for players in the same team being alike.
 minutes_comparison
 write.csv(minutes_comparison, "outputs/week10/final/sabrina_model_comparison.csv", row.names = FALSE)
+
+
+# ---- Saema: 5. excess zeros in the goals counts ----
+
+# ----- 5.1 Observed and expected zeros -----
+
+# Compares the number of matches with no goals with the number the Poisson model for each count expects.
+# Uses the two Poisson models from section 1.
+check_zeros <- function(model, response_name) {
+  observed_zero_count <- sum(model$y == 0)
+  expected_zero_count <- sum(dpois(0, lambda = fitted(model)))
+  data.frame(
+    outcome = response_name,
+    observed_zeros = observed_zero_count,
+    expected_zeros = expected_zero_count,
+    observed_zero_proportion = observed_zero_count / length(model$y),
+    expected_zero_proportion = expected_zero_count / length(model$y),
+    AIC = AIC(model)
+  )
+}
+zero_summary <- bind_rows(check_zeros(pois_scored, "goals_scored"), check_zeros(pois_conceded, "goals_conceded"))
+# Goals scored: 14 matches with no goals against 15.0 expected. Goals conceded: 17 against 21.7 expected.
+# Neither count has more zeros than the Poisson expects, so there's no sign of excess zeros.
+# This is a diagnostic comparison, not a formal test, and there are only 46 matches.
+zero_summary
+write.csv(zero_summary, "outputs/week10/final/saema_poisson_excess_zeros_summary.csv", row.names = FALSE)
+
+# ----- 5.2 Observed and expected goals conceded -----
+
+# The same comparison for goals scored, with the negative binomial as well, is in section 1.4.
+plot_count_comparison <- function(model, response_name) {
+  count_values <- 0:max(model$y)
+  plot_data <- data.frame(
+    goals = count_values,
+    Observed = vapply(count_values, function(k) sum(model$y == k), numeric(1)),
+    `Poisson expected` = vapply(count_values, function(k) sum(dpois(k, lambda = fitted(model))), numeric(1)),
+    check.names = FALSE
+  ) %>%
+    pivot_longer(cols = c("Observed", "Poisson expected"), names_to = "frequency_type", values_to = "frequency")
+  ggplot(plot_data, aes(x = goals, y = frequency, fill = frequency_type)) +
+    geom_col(position = "dodge") +
+    labs(title = paste("Observed and Poisson-expected counts:", response_name), x = "Goals", y = "Frequency", fill = "Frequency")
+}
+plot_goals_conceded <- plot_count_comparison(pois_conceded, "goals_conceded")
+ggsave("outputs/week10/final/saema_observed_vs_poisson_goals_conceded.png", plot_goals_conceded, width = 7, height = 5, dpi = 300)
