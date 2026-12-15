@@ -1,7 +1,11 @@
 # Week 10 — Specialised models
-# Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name (15 Oct): what it does ----
-# Save outputs to outputs/week10/
+#
+# 1. Negative binomial for goals scored, compared with the Poisson model from week 6.
+# 2. Exposure: whether minutes played improves the injury model.
+# 3. The injury model: other link functions, curved effects, interactions, and the age x training load interaction.
+# 4. Minutes played: whether a transformed response improves the week 2 linear model.
+# 5. Excess zeros in goals scored and goals conceded.
+# The overall conclusion at the end summarises the findings.
 
 source("code/setup.R")
 library(dplyr)
@@ -449,3 +453,14 @@ plot_count_comparison <- function(model, response_name) {
 }
 plot_goals_conceded <- plot_count_comparison(pois_conceded, "goals_conceded")
 ggsave("outputs/week10/final/saema_observed_vs_poisson_goals_conceded.png", plot_goals_conceded, width = 7, height = 5, dpi = 300)
+
+
+# ---- Overall conclusion ----
+
+# None of the standard models needs replacing. Goals scored aren't overdispersed (negative binomial theta 34.2, p = 0.401),
+# goals conceded are underdispersed, and neither has excess zeros, so the Poisson models from week 6 are kept.
+# Minutes played don't improve the injury model (OR 1.09 per 1000 minutes, 95% CI 0.799 to 1.49, p = 0.584).
+# The logistic injury model is still the right approach, as other links and curved effects don't help,
+# but it needs an age x training load interaction (p = 0.000185, AIC 547.3 to 535.3).
+# Extra training load is linked to higher injury risk for older players (OR 2.17 per level at 30) but not for the youngest (0.71 at 20).
+# Squaring minutes played makes the residuals less normal without improving predictions, so the week 2 linear model is kept.
