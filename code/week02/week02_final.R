@@ -478,11 +478,11 @@ prev_expected <- nrow(explore_data) * dpois(0:4, mean(explore_data$prev_injuries
 rbind(observed = as.numeric(prev_observed), poisson_expected = signif(prev_expected, 3))
 
 # Older players don't have more previous injuries, even though they've had longer careers.
-# The mean is highest for 23-27 (1.02), and 0.770-0.790 in the other groups.
+# The mean is highest for 23-27 (1.02), and 0.773 to 0.794 in the other groups.
 round(tapply(explore_data$prev_injuries, explore_data$age_group, mean), 2)
 
-# Position makes little difference (0.850 for midfielders to 1.02 for goalkeepers).
-# Players at load 1 have the fewest (0.450, but there are only 20), and loads 2 to 5 range from 0.830 to 0.960.
+# Position makes little difference (0.854 for midfielders to 1.02 for goalkeepers).
+# Players at load 1 have the fewest (0.450, but there are only 20), and loads 2 to 5 range from 0.835 to 0.957.
 # Correlations with age (0.0253) and BMI (0.00118) are close to 0.
 round(tapply(explore_data$prev_injuries, explore_data$position, mean), 2)
 round(tapply(explore_data$prev_injuries, explore_data$training_load, mean), 2)
