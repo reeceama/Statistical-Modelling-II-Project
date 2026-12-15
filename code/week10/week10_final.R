@@ -245,3 +245,162 @@ grouped_fit <- function(model, groups = 10) {
 grouped_fit(age_load_model)
 # But that depends on how the groups are cut. With 5, 8 or 12 groups it fits fine (p = 0.708, 0.179, 0.321), as does week 4's model (p = 0.261, 0.0936, 0.465).
 sapply(c(5, 8, 10, 12), function(g) c(groups = g, week4 = grouped_fit(injury_model, g)$p_value, interaction = grouped_fit(age_load_model, g)$p_value))
+
+
+# ---- Sabrina: 4. transforming minutes played ----
+
+# ----- 4.1 The response distribution -----
+
+minutes_data <- player_data[, c("minutes_played", "training_load", "position")]
+# Minutes are scaled to thousands before squaring, to keep the transformed values manageable.
+minutes_data$minutes_squared <- (minutes_data$minutes_played / 1000)^2
+
+# Sample skewness from the central moments.
+skewness <- function(x) {
+  centred <- x - mean(x)
+  mean(centred^3) / mean(centred^2)^(3 / 2)
+}
+# Minutes played run from 105 to 3960, with 16 players at the 3960 cap and none at 0 or below.
+# The skewness is only slightly negative (-0.109), so a transformation may not be needed. Squaring is tried to see whether it helps.
+# A Gamma GLM isn't used, because the response is slightly left-skewed and has an upper limit of 3960 minutes.
+distribution_summary <- data.frame(
+  observations = nrow(minutes_data),
+  mean_minutes = mean(minutes_data$minutes_played),
+  sd_minutes = sd(minutes_data$minutes_played),
+  minimum = min(minutes_data$minutes_played),
+  maximum = max(minutes_data$minutes_played),
+  non_positive = sum(minutes_data$minutes_played <= 0),
+  at_maximum = sum(minutes_data$minutes_played == 3960),
+  original_skewness = skewness(minutes_data$minutes_played),
+  transformed_skewness = skewness(minutes_data$minutes_squared)
+)
+distribution_summary
+
+png("outputs/week10/final/sabrina_response_distributions.png", width = 1600, height = 750, res = 130)
+par(mfrow = c(1, 2), mar = c(5, 4, 4, 1))
+hist(minutes_data$minutes_played, breaks = 25, col = "steelblue", border = "white",
+     main = "Original response", xlab = "Minutes played")
+hist(minutes_data$minutes_squared, breaks = 25, col = "indianred", border = "white",
+     main = "Squared response", xlab = "Squared minutes (scaled)")
+dev.off()
+
+# ----- 4.2 The week 2 model and the transformed model -----
+
+# Both models use the same explanatory variables, so any difference comes from transforming the response.
+original_model <- lm(minutes_played ~ training_load + position, data = minutes_data)
+transformed_model <- lm(minutes_squared ~ training_load + position, data = minutes_data)
+summary(original_model)
+summary(transformed_model)
+
+# The coefficients are on different scales, so only their directions and significance are compared.
+original_coef <- summary(original_model)$coefficients
+transformed_coef <- summary(transformed_model)$coefficients
+coefficient_comparison <- data.frame(
+  term = rownames(original_coef),
+  original_estimate = original_coef[, 1],
+  transformed_estimate = transformed_coef[, 1],
+  original_p_value = original_coef[, 4],
+  transformed_p_value = transformed_coef[, 4],
+  direction_changed = sign(original_coef[, 1]) != sign(transformed_coef[, 1]),
+  significance_changed = (original_coef[, 4] < 0.05) != (transformed_coef[, 4] < 0.05),
+  row.names = NULL
+)
+# No coefficient changes direction or significance.
+coefficient_comparison
+
+# ----- 4.3 Residual diagnostics -----
+
+original_residuals <- rstandard(original_model)
+transformed_residuals <- rstandard(transformed_model)
+
+png("outputs/week10/final/sabrina_model_diagnostics.png", width = 1600, height = 1300, res = 140)
+par(mfrow = c(2, 2), mar = c(4.5, 4.5, 3, 1))
+plot(fitted(original_model), original_residuals, pch = 19, col = adjustcolor("steelblue", alpha.f = 0.5),
+     main = "Original: residuals vs fitted", xlab = "Fitted minutes", ylab = "Standardised residuals")
+abline(h = 0, lty = 2, col = "grey40")
+lines(lowess(fitted(original_model), original_residuals), col = "red", lwd = 2)
+plot(fitted(transformed_model), transformed_residuals, pch = 19, col = adjustcolor("indianred", alpha.f = 0.5),
+     main = "Transformed: residuals vs fitted", xlab = "Fitted squared response", ylab = "Standardised residuals")
+abline(h = 0, lty = 2, col = "grey40")
+lines(lowess(fitted(transformed_model), transformed_residuals), col = "red", lwd = 2)
+qqnorm(original_residuals, pch = 19, col = "steelblue", main = "Original: normal Q-Q plot")
+qqline(original_residuals, col = "red", lwd = 2)
+qqnorm(transformed_residuals, pch = 19, col = "indianred", main = "Transformed: normal Q-Q plot")
+qqline(transformed_residuals, col = "red", lwd = 2)
+dev.off()
+
+# The Shapiro-Wilk test supports the Q-Q plots. With 620 players, small departures from normality can be significant.
+# Squaring makes the residuals worse: residual skewness goes from -0.0668 to 0.455, and the Shapiro-Wilk p-value from 0.513 to 1.42 x 10^-6.
+# The residuals vs fitted plots show no clear improvement in constant variance.
+residual_summary <- data.frame(
+  model = c("Original", "Squared response"),
+  residual_skewness = c(skewness(original_residuals), skewness(transformed_residuals)),
+  residuals_above_2 = c(sum(abs(original_residuals) > 2), sum(abs(transformed_residuals) > 2)),
+  residuals_above_3 = c(sum(abs(original_residuals) > 3), sum(abs(transformed_residuals) > 3)),
+  shapiro_p_value = c(shapiro.test(original_residuals)$p.value, shapiro.test(transformed_residuals)$p.value)
+)
+residual_summary
+
+# Similar residual spreads across positions support the constant variance assumption.
+data.frame(
+  position = levels(minutes_data$position),
+  original_sd = as.numeric(tapply(original_residuals, minutes_data$position, sd)),
+  transformed_sd = as.numeric(tapply(transformed_residuals, minutes_data$position, sd))
+)
+
+# ----- 4.4 Cross-validation -----
+
+# Compares predictive accuracy on the original minutes scale using the same 10 folds,
+# since R^2 and AIC can't be compared across different transformations of the response.
+# Transformed predictions are back-transformed with an approximate correction from the training residuals.
+set.seed(123)
+n <- nrow(minutes_data)
+folds <- sample(rep(1:10, length.out = n))
+original_predictions <- rep(NA_real_, n)
+transformed_predictions <- rep(NA_real_, n)
+for (k in 1:10) {
+  training_data <- minutes_data[folds != k, ]
+  testing_data <- minutes_data[folds == k, ]
+  cv_original <- lm(minutes_played ~ training_load + position, data = training_data)
+  cv_transformed <- lm(minutes_squared ~ training_load + position, data = training_data)
+  original_predictions[folds == k] <- predict(cv_original, newdata = testing_data)
+  squared_predictions <- predict(cv_transformed, newdata = testing_data)
+  training_residuals <- residuals(cv_transformed)
+  transformed_predictions[folds == k] <- vapply(
+    squared_predictions, function(mu) mean(1000 * sqrt(pmax(mu + training_residuals, 0))), numeric(1)
+  )
+}
+
+actual <- minutes_data$minutes_played
+rmse <- function(actual, predicted) sqrt(mean((actual - predicted)^2))
+mae <- function(actual, predicted) mean(abs(actual - predicted))
+prediction_comparison <- data.frame(
+  model = c("Original", "Squared response"),
+  cv_rmse = c(rmse(actual, original_predictions), rmse(actual, transformed_predictions)),
+  cv_mae = c(mae(actual, original_predictions), mae(actual, transformed_predictions)),
+  mean_prediction_error = c(mean(original_predictions - actual), mean(transformed_predictions - actual)),
+  predictions_outside_range = c(sum(original_predictions < 0 | original_predictions > 3960),
+                                sum(transformed_predictions < 0 | transformed_predictions > 3960))
+)
+# The two models predict equally well: RMSE 608 and 607 minutes, MAE 495 and 496. Neither predicts outside 0 to 3960.
+prediction_comparison
+
+# ----- 4.5 Model comparison -----
+
+minutes_comparison <- data.frame(
+  model = prediction_comparison$model,
+  observations = n,
+  response_skewness = c(skewness(minutes_data$minutes_played), skewness(minutes_data$minutes_squared)),
+  residual_skewness = residual_summary$residual_skewness,
+  shapiro_p_value = residual_summary$shapiro_p_value,
+  residuals_above_2 = residual_summary$residuals_above_2,
+  residuals_above_3 = residual_summary$residuals_above_3,
+  cv_rmse = prediction_comparison$cv_rmse,
+  cv_mae = prediction_comparison$cv_mae,
+  mean_prediction_error = prediction_comparison$mean_prediction_error,
+  predictions_outside_range = prediction_comparison$predictions_outside_range
+)
+# The squared response doesn't improve the model enough to justify it. The week 2 linear model is kept, as it has better residual normality,
+# the same predictive accuracy and a simpler interpretation. Neither model allows for the 3960 minute cap or for players in the same team being alike.
+minutes_comparison
+write.csv(minutes_comparison, "outputs/week10/final/sabrina_model_comparison.csv", row.names = FALSE)

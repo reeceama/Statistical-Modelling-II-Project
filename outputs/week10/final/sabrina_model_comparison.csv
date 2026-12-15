@@ -1,0 +1,3 @@
+"model","observations","response_skewness","residual_skewness","shapiro_p_value","residuals_above_2","residuals_above_3","cv_rmse","cv_mae","mean_prediction_error","predictions_outside_range"
+"Original",620,-0.109020626427556,-0.0667554396918185,0.512922569644933,25,0,607.729960233935,494.982357656827,0.364768058371901,0
+"Squared response",620,0.532691245696199,0.454495136892176,1.41706125534065e-06,24,0,607.048324338028,495.457581331598,-7.95852096589451,0
