@@ -1,35 +1,173 @@
 ---
-title: "MTH6134 Statistical Modelling II: Group Project"
-author: "Reece, Sabrina, Saema, Sufia, Summer"
+title: "Playing Time, Match Results and Injury Risk"
+subtitle: "Midland Premier League 2023/24"
+author: "Meridian Analytics: Reece, Sabrina, Saema, Sufia, Summer"
 output:
   pdf_document:
     number_sections: true
 fontsize: 11pt
 geometry: margin=2cm
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{float}
+  - \floatplacement{figure}{!htbp}
+  - \floatplacement{table}{!htbp}
+  - \usepackage{fvextra}
+  - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
+  - \setlength{\parskip}{2pt}
+  - \usepackage[compact]{titlesec}
+  - \titlespacing*{\section}{0pt}{8pt}{3pt}
+  - \titlespacing*{\subsection}{0pt}{6pt}{2pt}
 ---
 
 ```{r setup, include = FALSE}
 knitr::opts_knit$set(root.dir = "..")
-knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.align = "center")
 ```
 
 ```{r data}
+# Data, packages and the number formatting helpers (3 significant figures)
 source("code/setup.R")
+source("code/report_helpers.R")
 ```
 
-# Introduction
+# Executive summary {-}
 
-# Data
+# Introduction and data
 
-# Methods
+**Questions.**
 
-# Results
+**Data.**
 
-# Conclusions
+# Q1: Playing time and training
+
+```{r q1-eda}
+# Data explored
+```
+
+**Data explored.**
+
+## Minutes played
+
+```{r q1-minutes}
+# Minutes played
+```
+
+**Methods.**
+
+**Results.**
+
+**Fit.**
+
+## Differences between teams
+
+```{r q1-teams}
+# Differences between teams
+```
+
+**Methods.**
+
+**Results.**
+
+**Fit.**
+
+## Minutes gained against injury risk
+
+```{r q1-tradeoff}
+# Minutes gained against injury risk
+```
+
+**Methods.**
+
+**Results.**
+
+## Answer {-}
+
+# Q2: Ashford's results
+
+```{r q2-eda}
+# Data explored
+```
+
+**Data explored.**
+
+## Goals scored and conceded
+
+```{r q2-goals}
+# Goals scored and conceded
+```
+
+**Methods.**
+
+**Results.**
+
+**Fit.**
+
+## Wins, draws and losses
+
+```{r q2-results}
+# Wins, draws and losses
+```
+
+**Methods.**
+
+**Results.**
+
+**Fit.**
+
+## Predicting results from the goals models
+
+```{r q2-predict}
+# Predicting results from the goals models
+```
+
+**Methods.**
+
+**Results.**
+
+## Answer {-}
+
+# Q3: Injury risk
+
+```{r q3-eda}
+# Data explored
+```
+
+**Data explored.**
+
+## Who gets injured
+
+```{r q3-injury}
+# Who gets injured
+```
+
+**Methods.**
+
+**Results.**
+
+**Fit.**
+
+## Training load and age
+
+```{r q3-load-age}
+# Training load and age
+```
+
+**Methods.**
+
+**Results.**
+
+**Fit.**
+
+## Answer {-}
+
+# Conclusions and limitations
 
 \newpage
 
 # Appendix: R code {-}
 
-```{r ref.label = knitr::all_labels(), echo = TRUE, eval = FALSE}
+Workspace: <https://github.com/reeceama/Statistical-Modelling-II-Project>. Full names: Reece Amaru Mings-Alleyne, Sabrina Mezrar, Saema Joita Obaide, Sufia Mustafa, Summer Orchid Goh.
+
+```{r ref.label = setdiff(knitr::all_labels(), "setup"), echo = TRUE, eval = FALSE}
 ```
