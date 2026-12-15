@@ -1,0 +1,3 @@
+"Model","AIC","Residual_Deviance","Residual_Df"
+"Baseline",547.26983328259,539.26983328259,616
+"With minutes played",548.972033942762,538.972033942762,615

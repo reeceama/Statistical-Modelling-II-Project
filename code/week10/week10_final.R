@@ -86,3 +86,59 @@ pois_conceded <- glm(goals_conceded ~ home_away + opponent_rank, family = poisso
 sum(residuals(pois_conceded, type = "pearson")^2) / df.residual(pois_conceded)
 
 # The Poisson model is kept for goals scored.
+
+
+# ---- Summer: 2. exposure: minutes played in the injury model ----
+
+# ----- 2.1 Preparing the data -----
+
+# Is playing time associated with injury after allowing for the other predictors?
+# Minutes played range from 105 to 3960 (median 2544), and 115 of the 620 players were injured.
+
+summary(player_data$minutes_played)
+table(player_data$injured)
+
+# Minutes played in thousands, so the odds ratio is per 1000 minutes.
+player_data$minutes_1000 <- player_data$minutes_played / 1000
+
+# ----- 2.2 Baseline model and the model with minutes played -----
+
+# The baseline is the week 4 final injury model.
+injury_model <- glm(injured ~ age + training_load + prev_injuries, data = player_data, family = binomial(link = "logit"))
+exposure_model <- update(injury_model, . ~ . + minutes_1000)
+summary(exposure_model)
+
+# ----- 2.3 Comparing the two models -----
+
+# Adding minutes played raises the AIC (547.3 to 549.0) and doesn't improve the fit (likelihood ratio test p = 0.584).
+AIC(injury_model, exposure_model)
+anova(injury_model, exposure_model, test = "Chisq")
+
+# The odds ratio per extra 1000 minutes is 1.09 (95% CI 0.799 to 1.49). The CI includes 1, so there's no evidence of an association
+# once age, training load and previous injuries are allowed for. That doesn't prove there's none, and injury may also reduce minutes played,
+# so the direction can't be established.
+
+minutes_or <- exp(coef(exposure_model)["minutes_1000"])
+minutes_ci <- exp(suppressMessages(confint(exposure_model))["minutes_1000", ])
+minutes_or
+minutes_ci
+
+model_comparison <- data.frame(
+  Model = c("Baseline", "With minutes played"),
+  AIC = c(AIC(injury_model), AIC(exposure_model)),
+  Residual_Deviance = c(deviance(injury_model), deviance(exposure_model)),
+  Residual_Df = c(df.residual(injury_model), df.residual(exposure_model))
+)
+model_comparison
+write.csv(model_comparison, "outputs/week10/final/summer_model_comparison.csv", row.names = FALSE)
+
+minutes_results <- data.frame(
+  Predictor = "Minutes played (per 1000)",
+  Odds_Ratio = as.numeric(minutes_or),
+  CI_Lower = minutes_ci[1],
+  CI_Upper = minutes_ci[2],
+  P_Value = summary(exposure_model)$coefficients["minutes_1000", "Pr(>|z|)"],
+  row.names = NULL
+)
+minutes_results
+write.csv(minutes_results, "outputs/week10/final/summer_minutes_effect.csv", row.names = FALSE)
