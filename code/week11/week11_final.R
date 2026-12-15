@@ -90,3 +90,54 @@ write.csv(aic_table, "outputs/week11/final/sufia_aic_comparison.csv", row.names 
 lrt_stat <- as.numeric(2 * (logLik(glmm_model) - logLik(glm_model)))
 lrt_stat
 0.5 * pchisq(lrt_stat, df = 1, lower.tail = FALSE)
+
+
+# ---- Summer: 3. random team intercept for minutes played ----
+
+# ----- 3.1 The data -----
+
+# Does playing time vary between teams after allowing for training load and position?
+# The 620 players come from 24 teams. Minutes played range from 105 to 3960 (median 2544).
+nlevels(player_data$team)
+table(player_data$team)
+summary(player_data$minutes_played)
+
+# ----- 3.2 The week 2 model and the mixed model -----
+
+# Both are fitted by maximum likelihood so their AICs can be compared.
+linear_model_w11 <- lm(minutes_played ~ training_load + position, data = player_data)
+mixed_model_w11 <- lmer(minutes_played ~ training_load + position + (1 | team), data = player_data, REML = FALSE)
+summary(mixed_model_w11)
+isSingular(mixed_model_w11)
+
+# ----- 3.3 Team variance and intraclass correlation -----
+
+team_variance <- as.numeric(VarCorr(mixed_model_w11)$team[1, 1])
+residual_variance <- sigma(mixed_model_w11)^2
+icc <- team_variance / (team_variance + residual_variance)
+# The team variance is 6370 (SD 79.8 minutes) and the residual variance 356000 (SD 597 minutes).
+# The intraclass correlation is 0.0176, so only 1.76% of the remaining variation in minutes played is between teams.
+team_variance
+residual_variance
+icc
+
+# The AICs are almost the same (9708 for both), so the random team intercept doesn't improve the fit.
+# The mixed model isn't singular, but that doesn't mean the team effect is needed.
+
+model_comparison_w11 <- data.frame(
+  Model = c("Ordinary linear regression", "Random intercept mixed model"),
+  AIC = c(AIC(linear_model_w11), AIC(mixed_model_w11))
+)
+model_comparison_w11
+write.csv(model_comparison_w11, "outputs/week11/final/summer_model_comparison.csv", row.names = FALSE)
+
+variance_results_w11 <- data.frame(
+  Team_Variance = team_variance,
+  Residual_Variance = residual_variance,
+  Team_SD = sqrt(team_variance),
+  Residual_SD = sqrt(residual_variance),
+  ICC = icc,
+  ICC_Percent = icc * 100
+)
+variance_results_w11
+write.csv(variance_results_w11, "outputs/week11/final/summer_variance_icc.csv", row.names = FALSE)
