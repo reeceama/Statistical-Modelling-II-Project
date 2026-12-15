@@ -180,3 +180,93 @@ range(ranef(injury_mixed)$team)
 
 # Team makes little or no difference. No team's effect on minutes played is clearly different from 0,
 # and for injury there are no team differences at all, even with the age x training load interaction from week 10.
+
+
+# ---- Sabrina: 5. random slopes for training load ----
+
+# ----- 5.1 Training load within teams -----
+
+# Training load is centred so the random intercept is the team effect for an average player, which also helps the fit converge.
+# Every team has players at several training load levels, so a slope can be estimated within each team.
+player_data$training_centred <- player_data$training_load - mean(player_data$training_load)
+table(player_data$team, player_data$training_load)
+
+# ----- 5.2 The random intercept and slope model -----
+
+# Allows both average minutes and the effect of training load to vary between teams.
+# The random intercept model it's compared with is the one in section 3.
+random_slope_model <- lmer(
+  minutes_played ~ training_centred + position + (1 + training_centred | team),
+  data = player_data, REML = FALSE,
+  control = lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 100000))
+)
+summary(random_slope_model)
+# The fit is singular: the intercept-slope correlation is -1, so the data don't support this random-effects structure.
+VarCorr(random_slope_model)
+isSingular(random_slope_model)
+
+# ----- 5.3 Comparing the models -----
+
+# Both models use maximum likelihood, the same 620 players and the same fixed effects (centring only moves the intercept).
+# The likelihood ratio test is approximate because the variances being tested lie on the edge of their range.
+model_test <- anova(mixed_model_w11, random_slope_model)
+# Random slopes don't improve the fit (statistic 0.151 on 2 df, p = 0.927), and the AIC (9708 to 9712) and BIC (9739 to 9752) both rise.
+model_test
+
+model_comparison <- data.frame(
+  model = c("Random intercept", "Random intercept and slope"),
+  observations = c(nobs(mixed_model_w11), nobs(random_slope_model)),
+  AIC = c(AIC(mixed_model_w11), AIC(random_slope_model)),
+  BIC = c(BIC(mixed_model_w11), BIC(random_slope_model)),
+  log_likelihood = c(as.numeric(logLik(mixed_model_w11)), as.numeric(logLik(random_slope_model))),
+  singular = c(isSingular(mixed_model_w11), isSingular(random_slope_model))
+)
+model_comparison$delta_AIC <- model_comparison$AIC - min(model_comparison$AIC)
+model_comparison
+write.csv(model_comparison, "outputs/week11/final/sabrina_model_comparison.csv", row.names = FALSE)
+
+# Whether team-specific slopes change the population-level effects (the intercepts differ only because of centring).
+fixed_effect_comparison <- data.frame(
+  term = names(fixef(mixed_model_w11))[-1],
+  random_intercept = unname(fixef(mixed_model_w11))[-1],
+  random_slope = unname(fixef(random_slope_model))[-1]
+)
+fixed_effect_comparison$difference <- fixed_effect_comparison$random_slope - fixed_effect_comparison$random_intercept
+# The fixed effects barely change: training load is 141 minutes per level in the random intercept model and 140 with random slopes.
+fixed_effect_comparison
+
+# ----- 5.4 Team-specific slopes -----
+
+# Each team's slope is the overall training load effect plus its random deviation.
+slope_effects <- ranef(random_slope_model)$team
+overall_slope <- fixef(random_slope_model)["training_centred"]
+team_slopes <- data.frame(
+  team = rownames(slope_effects),
+  random_intercept = slope_effects[["(Intercept)"]],
+  random_slope = slope_effects[["training_centred"]],
+  estimated_slope = as.numeric(overall_slope) + slope_effects[["training_centred"]]
+)
+team_slopes <- team_slopes[order(team_slopes$estimated_slope), ]
+# Team slopes range from 126 (Jarrow Athletic) to 157 (Stanwick City) minutes per level, but these should be read with caution
+# because of the singular fit.
+team_slopes
+range(team_slopes$estimated_slope)
+overall_slope
+write.csv(team_slopes, "outputs/week11/final/sabrina_team_slopes.csv", row.names = FALSE)
+
+# Team-specific slopes are conditional estimates, not separate significance tests.
+team_slope_plot <- ggplot(team_slopes, aes(x = estimated_slope, y = reorder(team, estimated_slope))) +
+  geom_vline(xintercept = 0, colour = "grey70", linetype = "dotted") +
+  geom_vline(xintercept = as.numeric(overall_slope), colour = "firebrick", linetype = "dashed", linewidth = 0.8) +
+  geom_point(colour = "steelblue", size = 2.8) +
+  labs(
+    title = "Team-specific training load effects",
+    subtitle = "Estimated slopes from the random slope model",
+    x = "Estimated change in minutes per unit of training load",
+    y = NULL,
+    caption = "Red dashed line: population-level effect. Points are conditional team estimates."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(panel.grid.major.y = element_blank(), panel.grid.minor = element_blank(),
+        plot.title = element_text(face = "bold"), plot.caption = element_text(hjust = 0))
+ggsave("outputs/week11/final/sabrina_random_slopes.png", plot = team_slope_plot, width = 10, height = 8, dpi = 300)
