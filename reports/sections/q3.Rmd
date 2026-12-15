@@ -1,0 +1,61 @@
+---
+title: "Q3: Injury risk: full draft"
+output:
+  pdf_document:
+    number_sections: false
+fontsize: 11pt
+geometry: margin=2cm
+---
+
+<!--
+Full draft of this section. Write the whole of your part here. It gets trimmed to fit 4 pages
+when it goes into reports/group_report.Rmd, so this file keeps the full version.
+Only edit your own part. Pull before you start, and push when you finish.
+Put your code in your part's chunk. Chunk names must be unique across the whole report.
+Load data only through the setup below, not with your own read.csv().
+Use f(), ci(), ci_text() and p_text() for estimates, CIs and p-values in the text.
+-->
+
+```{r setup, include = FALSE}
+knitr::opts_knit$set(root.dir = "../..")
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.align = "center")
+```
+
+```{r data, include = FALSE}
+source("code/setup.R")
+source("code/report_helpers.R")
+```
+
+# Q3: Injury risk
+
+```{r q3-eda}
+# Data explored
+```
+
+**Data explored.**
+
+## Who gets injured
+
+```{r q3-injury}
+# Who gets injured
+```
+
+**Methods.**
+
+**Results.**
+
+**Fit.**
+
+## Training load and age
+
+```{r q3-load-age}
+# Training load and age
+```
+
+**Methods.**
+
+**Results.**
+
+**Fit.**
+
+## Answer {-}
