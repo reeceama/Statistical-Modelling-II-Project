@@ -1,7 +1,11 @@
 # Week 11 — Generalised linear mixed models
-# Shared final code. Add good work from your rough work file at the bottom under:
-# # ---- Name (15 Oct): what it does ----
-# Save outputs to outputs/week11/
+#
+# 1. The injury model with a random team intercept, and the between-team variance.
+# 2. That mixed model compared with the ordinary logistic model and with team as a fixed effect.
+# 3. The minutes played model with a random team intercept: the team variance and intraclass correlation.
+# 4. Team effects: each team's predicted effect on minutes played, and the injury model with the age x training load interaction.
+# 5. Random slopes: whether the effect of training load on minutes played varies between teams.
+# The overall conclusion at the end summarises the findings.
 
 source("code/setup.R")
 library(lme4)
@@ -270,3 +274,13 @@ team_slope_plot <- ggplot(team_slopes, aes(x = estimated_slope, y = reorder(team
   theme(panel.grid.major.y = element_blank(), panel.grid.minor = element_blank(),
         plot.title = element_text(face = "bold"), plot.caption = element_text(hjust = 0))
 ggsave("outputs/week11/final/sabrina_random_slopes.png", plot = team_slope_plot, width = 10, height = 8, dpi = 300)
+
+
+# ---- Overall conclusion ----
+
+# Team makes little or no difference to either model, so the week 2 minutes model and the week 4 and week 10 injury models don't need a team effect.
+# For injury the team variance is 0 with and without the age x training load interaction, the odds ratios and CIs are unchanged,
+# and team as a fixed effect doesn't help (p = 0.588).
+# For minutes played, team explains only 1.76% of the remaining variation (team SD 79.8 minutes against 597 within teams),
+# the AIC doesn't improve, and no team's effect is clearly different from 0.
+# The effect of training load on minutes doesn't vary between teams: random slopes don't improve the fit (p = 0.927) and give a singular fit.
