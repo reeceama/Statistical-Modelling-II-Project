@@ -316,7 +316,8 @@ write.csv(top_injury_table, "outputs/week05/final/reece_injury_influential.csv")
 # The 8-0 match is far above Ashford's usual score, and removing it halves the variance of goals scored (1.99 to 0.998).
 # Removing it also makes the home and opponent rank effects on goals scored borderline (p = 0.0576 and 0.102), so the goals results should be read with caution.
 # No player is seriously influential in either model, as the largest Cook's distances are only 0.0277 and 0.0255.
-# The players that stand out are mostly backup goalkeepers and players at the 3960 minute cap in the minutes model, and unexpected injuries in the injury model.
+# In the minutes model the 28 flagged players come from every position and played far more or less than predicted. 7 are goalkeepers
+# (6 of them below their prediction, likely backups) and 3 are at the 3960 minute cap. In the injury model they're mostly unexpected injuries.
 
 
 # ---- Sabrina: 5. sensitivity to the influential players ----
