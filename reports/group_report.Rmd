@@ -1,7 +1,7 @@
 ---
-title: "Playing Time, Match Results and Injury Risk"
+title: "Statistical Modelling II Group Project"
 subtitle: "Midland Premier League 2023/24"
-author: "Meridian Analytics: Reece, Sabrina, Saema, Sufia, Summer"
+author: "Reece, Sabrina, Saema, Sufia, Summer"
 output:
   pdf_document:
     number_sections: true
