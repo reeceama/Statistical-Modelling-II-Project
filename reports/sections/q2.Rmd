@@ -48,15 +48,103 @@ source("code/report_helpers.R")
 
 ## Wins, draws and losses
 
-```{r q2-results}
-# Wins, draws and losses
+```{r q2-results, results = "hide"}
+# Wins, draws and losses (Sufia). Copied from code/week09/week09_final.R, section 5,
+# and the Fisher's exact test from code/week08/week08_final.R, section 1.2.
+
+# ---- From week 9, section 5 ----
+
+# ----- 5.1 The three-way table -----
+
+match_data$result <- factor(
+  ifelse(match_data$goals_scored > match_data$goals_conceded, "Win",
+         ifelse(match_data$goals_scored == match_data$goals_conceded, "Draw", "Loss")),
+  levels = c("Loss", "Draw", "Win")
+)
+# Ashford are rank 9, so the bands are Top (1-8), Middle (10-16) and Bottom (17-24).
+match_data$strength <- cut(match_data$opponent_rank, breaks = c(0, 8, 16, 24), labels = c("Top", "Middle", "Bottom"))
+table(match_data$opponent_rank, match_data$strength)
+
+match_three_way <- table(match_data$home_away, match_data$strength, match_data$result, dnn = c("home_away", "strength", "result"))
+ftable(match_three_way)
+write.csv(as.data.frame(match_three_way), "outputs/week09/final/sufia_match_three_way_table.csv", row.names = FALSE)
+
+# ----- 5.2 Two-way margins -----
+
+margin.table(match_three_way, c(1, 3))
+margin.table(match_three_way, c(2, 3))
+margin.table(match_three_way, c(1, 2))
+round(prop.table(margin.table(match_three_way, c(1, 3)), 1), 3)
+round(prop.table(margin.table(match_three_way, c(2, 3)), 1), 3)
+chisq.test(margin.table(match_three_way, c(1, 3)))
+chisq.test(margin.table(match_three_way, c(2, 3)))
+# Ashford win 65.2% of home matches against 30.4% away (p = 0.0339).
+# They win 37.5% against top-band opponents, 42.9% against middle and 62.5% against bottom, but this isn't clear on its own
+# (p = 0.128). R warns that this table has small expected counts, so that p-value is approximate.
+
+# ----- 5.3 Log-linear models -----
+
+# Home/away x strength is fixed by the fixtures, so it stays in every model.
+match_counts <- as.data.frame(match_three_way)
+m_indep <- glm(Freq ~ home_away + strength + result, family = poisson, data = match_counts)
+m_hs <- glm(Freq ~ home_away * strength + result, family = poisson, data = match_counts)
+m_hs_hr <- glm(Freq ~ home_away * strength + home_away * result, family = poisson, data = match_counts)
+m_hs_sr <- glm(Freq ~ home_away * strength + strength * result, family = poisson, data = match_counts)
+m_all2 <- glm(Freq ~ (home_away + strength + result)^2, family = poisson, data = match_counts)
+m_sat <- glm(Freq ~ home_away * strength * result, family = poisson, data = match_counts)
+
+match_models <- list(m_indep, m_hs, m_hs_hr, m_hs_sr, m_all2, m_sat)
+match_fits <- data.frame(
+  model = c("H + S + R", "HS + R", "HS + HR", "HS + SR", "HS + HR + SR", "HSR (saturated)"),
+  deviance = sapply(match_models, deviance),
+  df = sapply(match_models, df.residual)
+)
+match_fits$p_value <- pchisq(match_fits$deviance, match_fits$df, lower.tail = FALSE)
+match_fits
+write.csv(match_fits, "outputs/week09/final/sufia_loglinear_models.csv", row.names = FALSE)
+
+anova(m_hs, m_hs_hr, test = "Chisq")
+anova(m_hs_hr, m_all2, test = "Chisq")
+anova(m_all2, m_sat, test = "Chisq")
+min(fitted(m_hs_hr))
+# Adding home/away x result improves the fit (p = 0.0295), and HS + HR fits well (deviance 9.45 on 8 df, p = 0.306).
+# Adding strength x result doesn't clearly improve it (p = 0.0926), and the three-way interaction isn't needed (p = 0.831).
+# With 46 matches many cells hold 0 to 2 matches (the smallest fitted count is 0.913), so these tests have low power.
+
+# ---- From week 8, section 1.2 ----
+
+result_table <- table(match_data$home_away, match_data$result)
+fisher_result <- fisher.test(result_table)
+
+# ---- Added for the report ----
+
+# Goodness of fit of the selected model HS + HR, and how many fitted counts are below 5
+pchisq(deviance(m_hs_hr), df.residual(m_hs_hr), lower.tail = FALSE)
+sum(fitted(m_hs_hr) < 5)
+# Odds ratio of a win rather than a loss, home against away, with a profile 95% CI
+or_win <- exp(c(coef(m_hs_hr)["home_awayHome:resultWin"],
+                   confint(m_hs_hr)["home_awayHome:resultWin", ]))
 ```
 
-**Methods.**
+```{r q2-results-fig, fig.width = 8, fig.height = 4, fig.cap = "Proportion of Ashford's matches won, drawn and lost, at home and away (left) and by opponent strength band (right)."}
+# Week 9, section 5.4, without the png() and dev.off() lines so the plot appears in the report.
+# ----- 5.4 Plot -----
 
-**Results.**
+result_cols <- c("firebrick", "grey70", "forestgreen")
+par(mfrow = c(1, 2))
+barplot(t(prop.table(margin.table(match_three_way, c(1, 3)), 1)), beside = TRUE, col = result_cols,
+        legend.text = TRUE, args.legend = list(x = "topleft", bty = "n", cex = 0.8),
+        main = "Result by home/away", ylab = "Proportion of matches", ylim = c(0, 0.8))
+barplot(t(prop.table(margin.table(match_three_way, c(2, 3)), 1)), beside = TRUE, col = result_cols,
+        legend.text = TRUE, args.legend = list(x = "top", bty = "n", cex = 0.8),
+        main = "Result by opponent strength", ylab = "Proportion of matches", ylim = c(0, 0.8))
+```
 
-**Fit.**
+**Methods.** Results form a table of counts, so we fitted log-linear (Poisson) models to the home/away × opponent strength × result table, with strength bands Top (ranks 1 to 8), Middle (10 to 16) and Bottom (17 to 24). Home/away × strength is fixed by the fixtures, so it stays in every model. Other terms were added one at a time and compared with likelihood ratio tests, and Fisher's exact test was used as a check because expected counts are small.
+
+**Results.** Ashford won `r f(100 * prop.table(margin.table(match_three_way, c(1, 3)), 1)["Home", "Win"])`% of home matches and `r f(100 * prop.table(margin.table(match_three_way, c(1, 3)), 1)["Away", "Win"])`% away (Figure 1; Fisher's exact `r p_text(fisher_result$p.value)`). Adding home/away × result improved the fit (`r f(anova(m_hs, m_hs_hr, test = "Chisq")[2, "Deviance"])` on 2 df, `r p_text(anova(m_hs, m_hs_hr, test = "Chisq")[2, "Pr(>Chi)"])`), but strength × result did not (`r p_text(anova(m_hs_hr, m_all2, test = "Chisq")[2, "Pr(>Chi)"])`), nor did the three-way interaction (`r p_text(anova(m_all2, m_sat, test = "Chisq")[2, "Pr(>Chi)"])`), so the home advantage is similar against every band. The odds of a win rather than a loss are `r f(or_win[1])` times as high at home as away (95% CI `r f(or_win[2])` to `r f(or_win[3])`).
+
+**Fit.** The selected model shows no lack of fit (deviance `r f(deviance(m_hs_hr))` on `r df.residual(m_hs_hr)` df, `r p_text(pchisq(deviance(m_hs_hr), df.residual(m_hs_hr), lower.tail = FALSE))`), but `r sum(fitted(m_hs_hr) < 5)` of the 18 fitted counts are below 5, so the tests have low power and the odds ratio is imprecise.
 
 ## Predicting results from the goals models
 
