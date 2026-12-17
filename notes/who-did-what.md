@@ -95,8 +95,8 @@ Running record of each member's contributions, updated weekly.
 
 | Member  | Contribution |
 |---------|--------------|
-| Reece   | |
-| Sabrina | |
-| Saema   | Selected three analyses from the project and justified their inclusion in the final statistical modelling work.
-| Sufia   | |
-| Summer  | |
+| Reece   | Attended the week 12 meeting (10 Dec), where we agreed the three questions, who does each part and the deadlines. |
+| Sabrina | Attended the week 12 meeting (10 Dec), where we agreed the three questions, who does each part and the deadlines. |
+| Saema   | Selected three analyses from the project and justified their inclusion in the final statistical modelling work. Attended the week 12 meeting (10 Dec), where we agreed the three questions, who does each part and the deadlines. |
+| Sufia   | Attended the week 12 meeting (10 Dec), where we agreed the three questions, who does each part and the deadlines. |
+| Summer  | Attended the week 12 meeting (10 Dec), where we agreed the three questions, who does each part and the deadlines. |
