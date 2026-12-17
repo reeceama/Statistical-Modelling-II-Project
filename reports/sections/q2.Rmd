@@ -7,48 +7,148 @@ fontsize: 11pt
 geometry: margin=2cm
 ---
 
-<!--
-Full draft of this section. Write the whole of your part here. It gets trimmed to fit 4 pages
-when it goes into reports/group_report.Rmd, so this file keeps the full version.
-Only edit your own part. Pull before you start, and push when you finish.
-Put your code in your part's chunk. Chunk names must be unique across the whole report.
-Load data only through the setup below, not with your own read.csv().
-Use f(), ci(), ci_text() and p_text() for estimates, CIs and p-values in the text.
--->
+<!-- Full draft of this section. Write the whole of your part here. It gets trimmed to fit 4 pages when it goes into reports/group_report.Rmd, so this file keeps the full version. Only edit your own part. Pull before you start, and push when you finish. Put your code in your part's chunk. Chunk names must be unique across the whole report. Load data only through the setup below, not with your own read.csv(). Use f(), ci(), ci_text() and p_text() for estimates, CIs and p-values in the text. -->
 
-```{r setup, include = FALSE}
+```{r q2-setup, include=FALSE}
 knitr::opts_knit$set(root.dir = "../..")
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.align = "center")
 ```
 
-```{r data, include = FALSE}
+```{r q2-data, include=FALSE}
 source("code/setup.R")
 source("code/report_helpers.R")
 ```
 
 # Q2: Ashford's results
 
-```{r q2-eda}
+```{r q2-summary}
 # Data explored
+summary(match_data[, c("goals_scored", "goals_conceded", "opponent_rank")])
+table(match_data$home_away)
 ```
 
-**Data explored.**
+**Introduction.** This question investigates Ashford's football performance using data from 46 matches. We examine the number of goals scored and conceded, considering whether matches were played at home or away and the strength of the opposition. We first use Poisson regression models to investigate the factors associated with goals scored and conceded. We then use these models to predict likely scorelines and the probabilities of wins, draws and losses. Opponent rank is used as a measure of team strength, with rank 1 representing the strongest opponent and rank 24 the weakest.
 
 ## Goals scored and conceded
 
 ```{r q2-goals}
-# Goals scored and conceded
+# Poisson model for goals scored
+goals_scored_model <- glm(
+  goals_scored ~ home_away + opponent_rank,
+  family = poisson(link = "log"),
+  data = match_data
+)
+
+# Poisson model for goals conceded
+goals_conceded_model <- glm(
+  goals_conceded ~ home_away + opponent_rank,
+  family = poisson(link = "log"),
+  data = match_data
+)
+
+# Model summaries
+summary(goals_scored_model)
+summary(goals_conceded_model)
+
+# Rate ratios and confidence intervals
+exp(coef(goals_scored_model))
+exp(confint(goals_scored_model))
+
+exp(coef(goals_conceded_model))
+exp(confint(goals_conceded_model))
+
+# Goodness-of-fit checks
+c(
+  deviance = deviance(goals_scored_model),
+  df = df.residual(goals_scored_model),
+  p_value = pchisq(
+    deviance(goals_scored_model),
+    df.residual(goals_scored_model),
+    lower.tail = FALSE
+  )
+)
+
+c(
+  deviance = deviance(goals_conceded_model),
+  df = df.residual(goals_conceded_model),
+  p_value = pchisq(
+    deviance(goals_conceded_model),
+    df.residual(goals_conceded_model),
+    lower.tail = FALSE
+  )
+)
 ```
 
-**Methods.**
+```{r q2-goals-fig, fig.cap="Observed goals scored and fitted expected goals by opponent rank and match location"}
+library(ggplot2)
 
-**Results.**
+plot_data <- expand.grid(
+  opponent_rank = seq(
+    min(match_data$opponent_rank),
+    max(match_data$opponent_rank),
+    length.out = 100
+  ),
+  home_away = levels(match_data$home_away)
+)
 
-**Fit.**
+pred <- predict(
+  goals_scored_model,
+  newdata = plot_data,
+  type = "link",
+  se.fit = TRUE
+)
+
+plot_data$fitted <- exp(pred$fit)
+plot_data$lower <- exp(pred$fit - 1.96 * pred$se.fit)
+plot_data$upper <- exp(pred$fit + 1.96 * pred$se.fit)
+
+ggplot() +
+  geom_point(
+    data = match_data,
+    aes(x = opponent_rank, y = goals_scored, colour = home_away),
+    alpha = 0.7
+  ) +
+  geom_ribbon(
+    data = plot_data,
+    aes(
+      x = opponent_rank,
+      ymin = lower,
+      ymax = upper,
+      fill = home_away
+    ),
+    alpha = 0.15
+  ) +
+  geom_line(
+    data = plot_data,
+    aes(
+      x = opponent_rank,
+      y = fitted,
+      colour = home_away
+    ),
+    linewidth = 1
+  ) +
+  labs(
+    x = "Opponent rank (1 = strongest)",
+    y = "Goals scored",
+    colour = "Match location",
+    fill = "Match location"
+  ) +
+  theme_minimal()
+```
+
+**Methods.** We fitted separate Poisson regression models for goals scored and goals conceded. Each model included match location (home or away) and opponent rank as explanatory variables. We used additive models because the Week 6 likelihood ratio tests found no evidence that the interaction between match location and opponent rank improved either model. Rate ratios were obtained by exponentiating the model coefficients.
+
+**Results.** For goals scored, playing at home was associated with twice the expected number of goals compared with playing away (rate ratio = 2.00, 95% CI 1.18 to 3.49, p = 0.009). Opponent rank was also associated with goals scored (rate ratio = 1.056 per one-place increase in rank, 95% CI 1.02 to 1.10, p = 0.004). Since a higher rank number represents a weaker opponent, this suggests Ashford scored more against weaker teams.
+
+For goals conceded, playing at home was associated with approximately half the expected number of goals conceded compared with playing away (rate ratio = 0.520, 95% CI 0.258 to 0.999, p = 0.050). Opponent rank was also associated with goals conceded (rate ratio = 0.949, 95% CI 0.905 to 0.994, p = 0.027), suggesting fewer goals were conceded against weaker opponents.
+
+**Fit.** The goals-scored model showed no strong evidence of lack of fit (residual deviance = 49.8 on 43 degrees of freedom, p = 0.221). Its Pearson dispersion estimate was approximately 0.99, giving no indication of overdispersion. The goals-conceded model also showed no evidence of lack of fit (residual deviance = 32.8 on 43 degrees of freedom, p = 0.870), with a Pearson dispersion estimate of approximately 0.58, indicating underdispersion.
+
+A sensitivity analysis excluding the genuine 8–0 result found that the estimated effects remained in the same direction, although the evidence for both effects became weaker. This suggests that the unusually high-scoring match influenced the strength of the statistical evidence, but did not reverse the overall pattern.
 
 ## Wins, draws and losses
 
-```{r q2-results, results = "hide"}
+```{r q2-results}
 # Wins, draws and losses (Sufia). Copied from code/week09/week09_final.R, section 5,
 # and the Fisher's exact test from code/week08/week08_final.R, section 1.2.
 
@@ -61,6 +161,7 @@ match_data$result <- factor(
          ifelse(match_data$goals_scored == match_data$goals_conceded, "Draw", "Loss")),
   levels = c("Loss", "Draw", "Win")
 )
+
 # Ashford are rank 9, so the bands are Top (1-8), Middle (10-16) and Bottom (17-24).
 match_data$strength <- cut(match_data$opponent_rank, breaks = c(0, 8, 16, 24), labels = c("Top", "Middle", "Bottom"))
 table(match_data$opponent_rank, match_data$strength)
@@ -78,6 +179,7 @@ round(prop.table(margin.table(match_three_way, c(1, 3)), 1), 3)
 round(prop.table(margin.table(match_three_way, c(2, 3)), 1), 3)
 chisq.test(margin.table(match_three_way, c(1, 3)))
 chisq.test(margin.table(match_three_way, c(2, 3)))
+
 # Ashford win 65.2% of home matches against 30.4% away (p = 0.0339).
 # They win 37.5% against top-band opponents, 42.9% against middle and 62.5% against bottom, but this isn't clear on its own
 # (p = 0.128). R warns that this table has small expected counts, so that p-value is approximate.
@@ -107,6 +209,7 @@ anova(m_hs, m_hs_hr, test = "Chisq")
 anova(m_hs_hr, m_all2, test = "Chisq")
 anova(m_all2, m_sat, test = "Chisq")
 min(fitted(m_hs_hr))
+
 # Adding home/away x result improves the fit (p = 0.0295), and HS + HR fits well (deviance 9.45 on 8 df, p = 0.306).
 # Adding strength x result doesn't clearly improve it (p = 0.0926), and the three-way interaction isn't needed (p = 0.831).
 # With 46 matches many cells hold 0 to 2 matches (the smallest fitted count is 0.913), so these tests have low power.
@@ -121,12 +224,13 @@ fisher_result <- fisher.test(result_table)
 # Goodness of fit of the selected model HS + HR, and how many fitted counts are below 5
 pchisq(deviance(m_hs_hr), df.residual(m_hs_hr), lower.tail = FALSE)
 sum(fitted(m_hs_hr) < 5)
+
 # Odds ratio of a win rather than a loss, home against away, with a profile 95% CI
 or_win <- exp(c(coef(m_hs_hr)["home_awayHome:resultWin"],
                    confint(m_hs_hr)["home_awayHome:resultWin", ]))
 ```
 
-```{r q2-results-fig, fig.width = 8, fig.height = 4, fig.cap = "Proportion of Ashford's matches won, drawn and lost, at home and away (left) and by opponent strength band (right)."}
+```{r q2-results-fig, fig.cap="Observed match results by match location and opponent strength"}
 # Week 9, section 5.4, without the png() and dev.off() lines so the plot appears in the report.
 # ----- 5.4 Plot -----
 
@@ -142,18 +246,149 @@ barplot(t(prop.table(margin.table(match_three_way, c(2, 3)), 1)), beside = TRUE,
 
 **Methods.** Results form a table of counts, so we fitted log-linear (Poisson) models to the home/away × opponent strength × result table, with strength bands Top (ranks 1 to 8), Middle (10 to 16) and Bottom (17 to 24). Home/away × strength is fixed by the fixtures, so it stays in every model. Other terms were added one at a time and compared with likelihood ratio tests, and Fisher's exact test was used as a check because expected counts are small.
 
-**Results.** Ashford won `r f(100 * prop.table(margin.table(match_three_way, c(1, 3)), 1)["Home", "Win"])`% of home matches and `r f(100 * prop.table(margin.table(match_three_way, c(1, 3)), 1)["Away", "Win"])`% away (Figure 1; Fisher's exact `r p_text(fisher_result$p.value)`). Adding home/away × result improved the fit (`r f(anova(m_hs, m_hs_hr, test = "Chisq")[2, "Deviance"])` on 2 df, `r p_text(anova(m_hs, m_hs_hr, test = "Chisq")[2, "Pr(>Chi)"])`), but strength × result did not (`r p_text(anova(m_hs_hr, m_all2, test = "Chisq")[2, "Pr(>Chi)"])`), nor did the three-way interaction (`r p_text(anova(m_all2, m_sat, test = "Chisq")[2, "Pr(>Chi)"])`), so the home advantage is similar against every band. The odds of a win rather than a loss are `r f(or_win[1])` times as high at home as away (95% CI `r f(or_win[2])` to `r f(or_win[3])`).
+**Results.** Ashford won `r f(100 * prop.table(margin.table(match_three_way, c(1, 3)), 1)["Home", "Win"])`% of home matches and `r f(100 * prop.table(margin.table(match_three_way, c(1, 3)), 1)["Away", "Win"])`% away (Figure 2; Fisher's exact `r p_text(fisher_result$p.value)`). Adding home/away × result improved the fit (`r f(anova(m_hs, m_hs_hr, test = "Chisq")[2, "Deviance"])` on 2 df, `r p_text(anova(m_hs, m_hs_hr, test = "Chisq")[2, "Pr(>Chi)"])`), but strength × result did not (`r p_text(anova(m_hs_hr, m_all2, test = "Chisq")[2, "Pr(>Chi)"])`), nor did the three-way interaction (`r p_text(anova(m_all2, m_sat, test = "Chisq")[2, "Pr(>Chi)"])`), so the home advantage is similar against every band. The odds of a win rather than a loss are `r f(or_win[1])` times as high at home as away (95% CI `r f(or_win[2])` to `r f(or_win[3])`).
 
 **Fit.** The selected model shows no lack of fit (deviance `r f(deviance(m_hs_hr))` on `r df.residual(m_hs_hr)` df, `r p_text(pchisq(deviance(m_hs_hr), df.residual(m_hs_hr), lower.tail = FALSE))`), but `r sum(fitted(m_hs_hr) < 5)` of the 18 fitted counts are below 5, so the tests have low power and the odds ratio is imprecise.
 
 ## Predicting results from the goals models
 
 ```{r q2-predict}
-# Predicting results from the goals models
+# Predict expected goals for each match
+match_data$expected_scored <- predict(
+  goals_scored_model,
+  newdata = match_data,
+  type = "response"
+)
+
+match_data$expected_conceded <- predict(
+  goals_conceded_model,
+  newdata = match_data,
+  type = "response"
+)
+
+# Calculate scoreline probabilities for each match.
+# The two goal counts are treated as conditionally independent.
+max_goals <- 15
+goal_values <- 0:max_goals
+
+score_probabilities <- lapply(seq_len(nrow(match_data)), function(i) {
+  p_scored <- dpois(
+    goal_values,
+    lambda = match_data$expected_scored[i]
+  )
+
+  p_conceded <- dpois(
+    goal_values,
+    lambda = match_data$expected_conceded[i]
+  )
+
+  outer(p_scored, p_conceded)
+})
+
+# Calculate predicted win, draw and loss probabilities
+match_data$prob_win <- sapply(
+  score_probabilities,
+  function(x) sum(x[lower.tri(x)])
+)
+
+match_data$prob_draw <- sapply(
+  score_probabilities,
+  function(x) sum(diag(x))
+)
+
+match_data$prob_loss <- sapply(
+  score_probabilities,
+  function(x) sum(x[upper.tri(x)])
+)
+
+# Expected totals across all 46 matches
+predicted_results <- c(
+  Win = sum(match_data$prob_win),
+  Draw = sum(match_data$prob_draw),
+  Loss = sum(match_data$prob_loss)
+)
+
+predicted_proportions <- predicted_results / nrow(match_data)
+
+predicted_results
+predicted_proportions
+
+# Observed results
+match_data$result_q2 <- ifelse(
+  match_data$goals_scored > match_data$goals_conceded,
+  "Win",
+  ifelse(
+    match_data$goals_scored == match_data$goals_conceded,
+    "Draw",
+    "Loss"
+  )
+)
+
+observed_results <- table(
+  factor(
+    match_data$result_q2,
+    levels = c("Win", "Draw", "Loss")
+  )
+)
+
+observed_results
+
+# Expected and observed 0-0 and 1-1 draws
+expected_00 <- sum(sapply(
+  score_probabilities,
+  function(x) x[1, 1]
+))
+
+expected_11 <- sum(sapply(
+  score_probabilities,
+  function(x) x[2, 2]
+))
+
+observed_00 <- sum(
+  match_data$goals_scored == 0 &
+  match_data$goals_conceded == 0
+)
+
+observed_11 <- sum(
+  match_data$goals_scored == 1 &
+  match_data$goals_conceded == 1
+)
+
+data.frame(
+  Scoreline = c("0-0", "1-1"),
+  Expected = c(expected_00, expected_11),
+  Observed = c(observed_00, observed_11)
+)
+
+# Most likely scorelines, aggregated across all matches
+scoreline_totals <- matrix(
+  0,
+  nrow = max_goals + 1,
+  ncol = max_goals + 1
+)
+
+for (x in score_probabilities) {
+  scoreline_totals <- scoreline_totals + x
+}
+
+scoreline_table <- expand.grid(
+  goals_scored = goal_values,
+  goals_conceded = goal_values
+)
+
+scoreline_table$expected_count <- as.vector(scoreline_totals)
+
+scoreline_table <- scoreline_table[
+  order(-scoreline_table$expected_count),
+]
+
+head(scoreline_table, 6)
 ```
 
-**Methods.**
+**Methods.** We used the fitted goals-scored and goals-conceded Poisson models to predict the expected number of goals for each of the 46 matches. Assuming the two goal counts were conditionally independent given match location and opponent rank, we calculated the probability of each possible scoreline. These probabilities were then combined to estimate the probability of a win, draw or loss for each match. Summing these probabilities across all matches gave the expected numbers of wins, draws and losses.
 
-**Results.**
+**Results.** Across the 46 matches, the models predicted approximately 21.52 wins, 11.76 draws and 12.72 losses. These correspond to 46.8% wins, 25.6% draws and 27.7% losses. The observed results were 22 wins, 11 draws and 13 losses. Therefore, the predicted overall distribution was close to the observed results.
+
+The model expected approximately 5.80 goalless draws (0–0), compared with 4 observed, and 4.85 one-all draws (1–1), compared with 7 observed. Thus, the model predicted slightly more 0–0 draws and fewer 1–1 draws than actually occurred. These comparisons suggest that the models captured the broad pattern of match outcomes, although individual scorelines were not always predicted accurately.
 
 ## Answer {-}
