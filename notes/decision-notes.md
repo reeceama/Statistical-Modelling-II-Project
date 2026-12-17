@@ -8,6 +8,7 @@ Record each analytical decision: what we decided, when, why, and what alternativ
 |--------------|---------|-----|--------------|
 | Sufia, 15 Oct | Treat `training_load` as ordered categorical and `injured` as a binary factor (No/Yes); `team`, `position` and `home_away` as factors. | `training_load` is a 1–5 rating, not a true measurement; `injured` is a yes/no outcome. | Treat `training_load` as numeric — to revisit when modelling. |
 | Reece, 7 Nov | I kept training load and position in the final model, with GK as the reference position to remain consistent with other files. | I started with all five player variables and used backward elimination, dropping the term with the highest p-value each round. Age (p = 0.815), BMI (p = 0.749) and previous injuries (p = 0.535) were removed. Adding all three back barely changes the fit (F(3, 612) = 0.18, p = 0.91), and the final model has a lower AIC (9707.8 vs 9713.2), so the simpler model is preferred. | The full model with all five variables. |
+| Sufia | I changed training load from an ordered factor to a number in my week 2 models, and reran and re-uploaded my outputs. | This matches the group's final model, where treating it as categories didn't improve the fit (F(3, 612) = 0.40, p = 0.75), and one coefficient is easier to interpret than four. | Keeping it as an ordered factor, as in my 15 Oct entry. |
 | Reece, 7 Nov | I kept training load as a number rather than as categories in the model for minutes played. | As a number, it only needs one coefficient instead of four, which makes it easier to interpret. I checked this by fitting it as categories, and it didn't improve the fit (F(3, 612) = 0.40, p = 0.75), so each level of training load adds roughly the same number of minutes. | Treating it as categories. |
 | Reece, 8 Dec | I kept 17 outputs in the final file and left 16 of the rough work outputs out. | Each kept output is likely to be used in the report or backs a statement in the file. The ones left out repeat another output, such as duplicate diagnostics and coefficient tables, or don't support any finding. They stay in outputs/week02 as rough work. | Keeping every output from everyone's rough work. |
 
@@ -42,18 +43,22 @@ Record each analytical decision: what we decided, when, why, and what alternativ
 | Who and when | Decided | Why | Alternatives |
 |--------------|---------|-----|--------------|
 | Reece, 3 Dec | I kept position out of the injury model. | No evidence injury depends on position (p = 0.22), and adding it to the week 4 model doesn't help (p = 0.43). | Including position, as goalkeepers have the highest injury rate (27%). |
+| Sufia | I reported a simulated p-value alongside the chi-squared test for team × injured. | With 24 teams many expected counts are small, so the chi-squared approximation may be unreliable. The simulated p-value (0.31) matched the chi-squared one (0.31), so the conclusion that injury rates don't differ by team holds. | The chi-squared test alone, or merging small teams. |
 
 ## Week 09 — Contingency tables II
 
 | Who and when | Decided | Why | Alternatives |
 |--------------|---------|-----|--------------|
 | Reece, 7 Dec | I kept the borderline position and training load association (p = 0.09) in the log-linear model. | Injury is the response, so the model keeps the full position by training load table. | Dropping it to get a simpler model. |
+| Sufia | I grouped opponents into three strength bands: Top (ranks 1 to 8), Middle (10 to 16) and Bottom (17 to 24). | Ashford are 9th, so rank 9 never appears. Three bands give similar numbers of matches (16, 14 and 16), so the three way table isn't too sparse. | Using opponent rank as a number, or two bands. |
+| Sufia | I selected the log linear model with home/away × strength and home/away × result. | Adding home/away × result improved the fit (p = 0.0295), but strength × result didn't (p = 0.0926), and the model fits well (deviance 9.45 on 8 df, p = 0.306). | Keeping strength × result, or the saturated model. |
 
 ## Week 10 — Specialised models
 
 | Who and when | Decided | Why | Alternatives |
 |--------------|---------|-----|--------------|
 | Reece, 9 Dec | I added an age × training load interaction to the week 4 injury model. | It lowers the AIC from 547.3 to 535.3 (p = 0.0002). Training load only raises injury risk for older players. Other links and terms didn't help. | Keeping the week 4 model. |
+| Sufia | I kept the Poisson model for goals scored rather than a negative binomial. | There was no overdispersion: theta was about 34, the likelihood ratio test gave p ≈ 0.40, and the Poisson AIC was lower (133.4 vs 135.4). | The negative binomial model. |
 
 ## Week 11 — Generalised linear mixed models
 
