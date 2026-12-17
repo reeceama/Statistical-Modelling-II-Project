@@ -1,5 +1,4 @@
 ---
-title: "Introduction and data: full draft"
 output:
   pdf_document:
     number_sections: false
@@ -28,6 +27,20 @@ source("code/report_helpers.R")
 
 # Introduction and data
 
-**Questions.**
+```{r intro-data}
+# Introduction and data (Sufia): sizes of the two datasets for the text
+n_players <- nrow(player_data)
+n_teams <- length(unique(player_data$team))
+n_matches <- nrow(match_data)
+n_home <- sum(match_data$home_away == "Home")
+```
 
-**Data.**
+**Questions.** Ashford United asked Meridian Analytics to analyse the 2023/24 Midland Premier League season. We chose three questions that each relate to a decision the club can act on and together use every variable in both datasets.
+
+1. *What drives a player's playing time, and does harder training pay off?* Training load is the one variable the club sets directly.
+2. *What determines Ashford's results?* This concerns the club that commissioned the report, and is the only question using the match data.
+3. *What makes a player more likely to get injured?* Knowing who is most at risk is the clearest use of the player data.
+
+Q1 and Q3 are linked through training load: the last part of Q1 sets the minutes it gains against the injury risk estimated in Q3. Q2 complements them, as Q1 and Q3 study individual players across the league while Q2 studies Ashford's results as a team. The responses are of different types (continuous minutes, a binary injury outcome, and counts of goals and results), so each question needs its own kind of model.
+
+**Data.** The player data record `r n_players` players from `r n_teams` clubs: team, position (goalkeeper, defender, midfielder or forward), age, minutes played, training load (1 to 5), previous injuries, BMI, and whether the player was injured this season. Q1 uses minutes played as its response and Q3 uses injury. The match data record Ashford's `r n_matches` league matches (`r n_home` home, `r n_matches - n_home` away): venue, goals scored, goals conceded and the opponent's league rank (1 to 24; Ashford are 9th). Q2 uses goals and match results as its responses. All the data are simulated, and the league, clubs and players are fictional.
