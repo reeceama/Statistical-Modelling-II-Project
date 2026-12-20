@@ -1,10 +1,13 @@
 ---
-title: "Q2: Ashford's results: full draft"
 output:
   pdf_document:
     number_sections: false
 fontsize: 11pt
 geometry: margin=2cm
+header-includes:
+  - \usepackage[scaled]{helvet}
+  - \renewcommand\familydefault{\sfdefault}
+  - \usepackage[T1]{fontenc}
 ---
 
 <!-- Full draft of this section. Write the whole of your part here. It gets trimmed to fit 4 pages when it goes into reports/group_report.Rmd, so this file keeps the full version. Only edit your own part. Pull before you start, and push when you finish. Put your code in your part's chunk. Chunk names must be unique across the whole report. Load data only through the setup below, not with your own read.csv(). Use f(), ci(), ci_text() and p_text() for estimates, CIs and p-values in the text. -->
@@ -21,17 +24,17 @@ source("code/report_helpers.R")
 
 # Q2: Ashford's results
 
-```{r q2-summary}
+```{r q2-summary, results = "hide"}
 # Data explored
 summary(match_data[, c("goals_scored", "goals_conceded", "opponent_rank")])
 table(match_data$home_away)
 ```
 
-**Introduction.** This question investigates Ashford's football performance using data from 46 matches. We examine the number of goals scored and conceded, considering whether matches were played at home or away and the strength of the opposition. We first use Poisson regression models to investigate the factors associated with goals scored and conceded. We then use these models to predict likely scorelines and the probabilities of wins, draws and losses. Opponent rank is used as a measure of team strength, with rank 1 representing the strongest opponent and rank 24 the weakest.
+**Data explored.** Over Ashford's `r nrow(match_data)` matches, they scored `r f(mean(match_data$goals_scored[match_data$home_away == "Home"]), 2)` goals per match at home and `r f(mean(match_data$goals_scored[match_data$home_away == "Away"]), 2)` away, and conceded `r f(mean(match_data$goals_conceded[match_data$home_away == "Home"]), 2)` and `r f(mean(match_data$goals_conceded[match_data$home_away == "Away"]), 2)`. Opponent rank runs from 1 (strongest) to 24 (weakest). We model goals scored and conceded, then match results, then use the goals models to predict results.
 
 ## Goals scored and conceded
 
-```{r q2-goals}
+```{r q2-goals, results = "hide"}
 # Poisson model for goals scored
 goals_scored_model <- glm(
   goals_scored ~ home_away + opponent_rank,
@@ -79,7 +82,7 @@ c(
 )
 ```
 
-```{r q2-goals-fig, fig.cap="Observed goals scored and fitted expected goals by opponent rank and match location"}
+```{r q2-goals-fig, fig.width = 6, fig.height = 2.6, fig.cap="Observed goals scored and fitted expected goals by opponent rank and match location"}
 library(ggplot2)
 
 plot_data <- expand.grid(
@@ -136,19 +139,15 @@ ggplot() +
   theme_minimal()
 ```
 
-**Methods.** We fitted separate Poisson regression models for goals scored and goals conceded. Each model included match location (home or away) and opponent rank as explanatory variables. We used additive models because the Week 6 likelihood ratio tests found no evidence that the interaction between match location and opponent rank improved either model. Rate ratios were obtained by exponentiating the model coefficients.
+**Methods.** Goals scored and conceded are counts, so we fitted a Poisson regression for each, with venue and opponent rank as explanatory variables. The week 6 likelihood ratio tests found no venue × rank interaction, so both models are additive.
 
-**Results.** For goals scored, playing at home was associated with twice the expected number of goals compared with playing away (rate ratio = 2.00, 95% CI 1.18 to 3.49, p = 0.009). Opponent rank was also associated with goals scored (rate ratio = 1.056 per one-place increase in rank, 95% CI 1.02 to 1.10, p = 0.004). Since a higher rank number represents a weaker opponent, this suggests Ashford scored more against weaker teams.
+**Results.** At home, Ashford scored about twice as many goals (RR `r f(exp(coef(goals_scored_model))["home_awayHome"])`, 95% CI `r f(exp(confint(goals_scored_model))["home_awayHome", 1])` to `r f(exp(confint(goals_scored_model))["home_awayHome", 2])`) and conceded about half as many (RR `r f(exp(coef(goals_conceded_model))["home_awayHome"])`, 95% CI `r f(exp(confint(goals_conceded_model))["home_awayHome", 1])` to `r f(exp(confint(goals_conceded_model))["home_awayHome", 2])`). Each place weaker in opponent rank was associated with more goals scored (RR `r f(exp(coef(goals_scored_model))["opponent_rank"])`, 95% CI `r f(exp(confint(goals_scored_model))["opponent_rank", 1])` to `r f(exp(confint(goals_scored_model))["opponent_rank", 2])`) and fewer conceded (RR `r f(exp(coef(goals_conceded_model))["opponent_rank"])`, 95% CI `r f(exp(confint(goals_conceded_model))["opponent_rank", 1])` to `r f(exp(confint(goals_conceded_model))["opponent_rank", 2])`) (Figure 1).
 
-For goals conceded, playing at home was associated with approximately half the expected number of goals conceded compared with playing away (rate ratio = 0.520, 95% CI 0.258 to 0.999, p = 0.050). Opponent rank was also associated with goals conceded (rate ratio = 0.949, 95% CI 0.905 to 0.994, p = 0.027), suggesting fewer goals were conceded against weaker opponents.
-
-**Fit.** The goals-scored model showed no strong evidence of lack of fit (residual deviance = 49.8 on 43 degrees of freedom, p = 0.221). Its Pearson dispersion estimate was approximately 0.99, giving no indication of overdispersion. The goals-conceded model also showed no evidence of lack of fit (residual deviance = 32.8 on 43 degrees of freedom, p = 0.870), with a Pearson dispersion estimate of approximately 0.58, indicating underdispersion.
-
-A sensitivity analysis excluding the genuine 8–0 result found that the estimated effects remained in the same direction, although the evidence for both effects became weaker. This suggests that the unusually high-scoring match influenced the strength of the statistical evidence, but did not reverse the overall pattern.
+**Fit.** Neither model shows lack of fit (goals scored: deviance `r f(deviance(goals_scored_model))` on `r df.residual(goals_scored_model)` df, `r p_text(pchisq(deviance(goals_scored_model), df.residual(goals_scored_model), lower.tail = FALSE))`; conceded: `r f(deviance(goals_conceded_model))`, `r p_text(pchisq(deviance(goals_conceded_model), df.residual(goals_conceded_model), lower.tail = FALSE))`). Goals conceded is underdispersed (Pearson dispersion `r f(sum(residuals(goals_conceded_model, type = "pearson")^2) / df.residual(goals_conceded_model), 2)`), so its standard errors are conservative. Without the 8 to 0 win, every effect keeps its direction but the evidence weakens.
 
 ## Wins, draws and losses
 
-```{r q2-results}
+```{r q2-results, results = "hide"}
 # Wins, draws and losses (Sufia). Copied from code/week09/week09_final.R, section 5,
 # and the Fisher's exact test from code/week08/week08_final.R, section 1.2.
 
@@ -230,12 +229,12 @@ or_win <- exp(c(coef(m_hs_hr)["home_awayHome:resultWin"],
                    confint(m_hs_hr)["home_awayHome:resultWin", ]))
 ```
 
-```{r q2-results-fig, fig.cap="Observed match results by match location and opponent strength"}
+```{r q2-results-fig, fig.width = 7, fig.height = 2.6, fig.cap="Observed match results by match location and opponent strength"}
 # Week 9, section 5.4, without the png() and dev.off() lines so the plot appears in the report.
 # ----- 5.4 Plot -----
 
 result_cols <- c("firebrick", "grey70", "forestgreen")
-par(mfrow = c(1, 2))
+par(mfrow = c(1, 2), mar = c(2.5, 4, 2, 1), cex.main = 0.9)
 barplot(t(prop.table(margin.table(match_three_way, c(1, 3)), 1)), beside = TRUE, col = result_cols,
         legend.text = TRUE, args.legend = list(x = "topleft", bty = "n", cex = 0.8),
         main = "Result by home/away", ylab = "Proportion of matches", ylim = c(0, 0.8))
@@ -252,7 +251,7 @@ barplot(t(prop.table(margin.table(match_three_way, c(2, 3)), 1)), beside = TRUE,
 
 ## Predicting results from the goals models
 
-```{r q2-predict}
+```{r q2-predict, results = "hide"}
 # Predict expected goals for each match
 match_data$expected_scored <- predict(
   goals_scored_model,
@@ -385,10 +384,10 @@ scoreline_table <- scoreline_table[
 head(scoreline_table, 6)
 ```
 
-**Methods.** We used the fitted goals-scored and goals-conceded Poisson models to predict the expected number of goals for each of the 46 matches. Assuming the two goal counts were conditionally independent given match location and opponent rank, we calculated the probability of each possible scoreline. These probabilities were then combined to estimate the probability of a win, draw or loss for each match. Summing these probabilities across all matches gave the expected numbers of wins, draws and losses.
+**Methods.** Assuming goals scored and conceded are independent given venue and rank, we combined the two models' Poisson distributions to give each match's probability of a win, draw or loss, and summed these over the season.
 
-**Results.** Across the 46 matches, the models predicted approximately 21.52 wins, 11.76 draws and 12.72 losses. These correspond to 46.8% wins, 25.6% draws and 27.7% losses. The observed results were 22 wins, 11 draws and 13 losses. Therefore, the predicted overall distribution was close to the observed results.
-
-The model expected approximately 5.80 goalless draws (0–0), compared with 4 observed, and 4.85 one-all draws (1–1), compared with 7 observed. Thus, the model predicted slightly more 0–0 draws and fewer 1–1 draws than actually occurred. These comparisons suggest that the models captured the broad pattern of match outcomes, although individual scorelines were not always predicted accurately.
+**Results.** The models predict `r f(predicted_results["Win"])` wins, `r f(predicted_results["Draw"])` draws and `r f(predicted_results["Loss"])` losses, against `r observed_results["Win"]`, `r observed_results["Draw"]` and `r observed_results["Loss"]` observed, so the overall pattern is reproduced closely. Individual scorelines are less accurate: `r f(expected_00)` 0 to 0 draws were expected against `r observed_00` observed, and `r f(expected_11)` 1 to 1 draws against `r observed_11`.
 
 ## Answer {-}
+
+Ashford's results are associated mainly with venue: at home they won `r f(100 * prop.table(margin.table(match_three_way, c(1, 3)), 1)["Home", "Win"])`% of matches against `r f(100 * prop.table(margin.table(match_three_way, c(1, 3)), 1)["Away", "Win"])`% away, scoring about twice as many goals and conceding about half as many. Weaker opponents are associated with more goals scored and fewer conceded, but opponent strength adds little to the result once venue is allowed for. The two goals models reproduce the season's results closely, so the results are largely explained by goals scored and conceded, though with 46 matches all estimates are imprecise.
