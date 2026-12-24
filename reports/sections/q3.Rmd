@@ -63,10 +63,32 @@ exp(confint(q3_injury_model))
 # Influence diagnostics
 q3_cooks <- cooks.distance(q3_injury_model)
 sum(q3_cooks > 4 / nrow(player_data))
+
+# Observed injury rates by number of previous injuries
+q3_injury_counts <- with(
+  player_data,
+  table(prev_injuries, injured)
+)
+
+# Calculate injury percentages within each group
+q3_injury_rates <- prop.table(q3_injury_counts, margin = 1)
+
+q3_injury_counts
+round(100 * q3_injury_rates, 1)
+
+# Test for a trend in injury rates across previous-injury groups
+q3_trend_test <- prop.trend.test(
+  x = q3_injury_counts[, "1"],
+  n = rowSums(q3_injury_counts),
+  score = as.numeric(rownames(q3_injury_counts))
+)
+
+q3_trend_test
+
 ```
 
 **Methods.**
-Among 620 players, 115 (18.5%) were injured. A binomial logistic regression initially considered age, training load, previous injuries, BMI and playing position. Removing BMI and position did not significantly worsen model fit (likelihood-ratio p = 0.551), and AIC decreased from 552.2 to 547.3. The simpler model retained age, training load and previous injuries.
+A binomial logistic regression initially considered age, training load, previous injuries, BMI and playing position. Removing BMI and position did not significantly worsen model fit (likelihood-ratio p = 0.551), and AIC decreased from 552.2 to 547.3. The simpler model retained age, training load and previous injuries.
 
 **Results.**
 Holding other predictors constant, injury odds increased by 67% per previous injury (OR = 1.67, 95% CI: 1.40–2.00), 38% per training-load level (OR = 1.38, 95% CI: 1.11–1.71) and 69% per five years of age (OR = 1.69, 95% CI: 1.28–2.26). Exploratory tests showed increasing injury rates with previous injuries (10.8% with none versus 42.9% with four). Log-linear analysis also supported a training-load–injury association, but not a position–injury association.
@@ -97,7 +119,7 @@ AIC(q3_injury_model, q3_interaction_model)
 The logistic regression model was extended to test whether the association between training load and injury varied with age. An age × training-load interaction significantly improved model fit (p = 0.000185), reducing AIC from 547.3 to 535.3.
 
 **Results.**
-The estimated odds ratio per training-load level was 0.71 (95% CI: 0.47–1.07) at age 20, 2.17 (1.56–3.08) at age 30 and 3.78 (2.10–7.03) at age 35. This suggests that higher training load was more strongly associated with injury among older players, as illustrated in the predicted-risk figure.
+The estimated odds ratio per training-load level was 0.71 (95% CI: 0.47–1.07) at age 20, 2.17 (1.56–3.08) at age 30 and 3.78 (2.10–7.03) at age 35. At age 20, the confidence interval includes 1, so there is insufficient evidence of an association between training load and injury at that age. This suggests that higher training load was more strongly associated with injury among older players, as illustrated in the predicted-risk figure.
 
 **Fit.**
 Grouped goodness-of-fit results were sensitive to the number of groups (10 groups: p = 0.00264; 5, 8 and 12 groups: not significant). Adding minutes played did not significantly improve the baseline model (p = 0.585), while the estimated team random-intercept variance was zero. Therefore, model calibration should be interpreted cautiously.
@@ -139,6 +161,244 @@ legend(
   pch = 1:4,
   col = "black",
   bty = "n"
+)
+```
+
+```{r q3-supporting-checks, results='hide'}
+# ADDITIONAL SUPPORTING ANALYSIS FOR Q3
+# These results are calculated but hidden in the report.
+
+# 1. Injury percentages and exact 95% confidence intervals
+q3_rate_ci <- function(groups) {
+  tab <- table(group = groups, injured = player_data$injured)
+  injured_n <- tab[, "1"]
+  total_n <- rowSums(tab)
+
+  intervals <- t(mapply(
+    function(x, n) binom.test(x, n)$conf.int,
+    injured_n, total_n
+  ))
+
+  data.frame(
+    group = rownames(tab),
+    injured = as.numeric(injured_n),
+    total = as.numeric(total_n),
+    injury_percent = round(100 * injured_n / total_n, 1),
+    lower_95 = round(100 * intervals[, 1], 1),
+    upper_95 = round(100 * intervals[, 2], 1),
+    row.names = NULL
+  )
+}
+
+q3_previous_injury_ci <- q3_rate_ci(player_data$prev_injuries)
+q3_training_ci <- q3_rate_ci(player_data$training_load)
+q3_position_ci <- q3_rate_ci(player_data$position)
+
+q3_age_groups <- cut(
+  player_data$age,
+  breaks = c(-Inf, 24, 29, Inf),
+  labels = c("24 or under", "25-29", "30 or over")
+)
+q3_age_ci <- q3_rate_ci(q3_age_groups)
+
+q3_previous_injury_ci
+q3_training_ci
+q3_position_ci
+q3_age_ci
+
+
+# 2. Chi-squared tests for training load and position
+q3_training_test <- chisq.test(
+  table(player_data$training_load, player_data$injured),
+  correct = FALSE
+)
+
+q3_position_test <- chisq.test(
+  table(player_data$position, player_data$injured),
+  correct = FALSE
+)
+
+c(
+  previous_injury_trend_p = q3_trend_test$p.value,
+  training_load_p = q3_training_test$p.value,
+  position_p = q3_position_test$p.value
+)
+
+
+# 3. Log-linear analysis of position, training load and injury
+q3_loglin_data <- player_data[
+  , c("position", "training_load", "injured")
+]
+
+q3_loglin_data$load_band <- cut(
+  q3_loglin_data$training_load,
+  breaks = c(0, 2, 3, 5),
+  labels = c("Low", "Medium", "High")
+)
+
+q3_loglin_counts <- as.data.frame(
+  xtabs(
+    ~ position + load_band + injured,
+    data = q3_loglin_data
+  )
+)
+
+q3_loglin_model <- glm(
+  Freq ~ (position + load_band + injured)^2,
+  family = poisson,
+  data = q3_loglin_counts
+)
+
+drop1(q3_loglin_model, test = "Chisq")
+
+
+# 4. Sensitivity analysis for influential observations
+q3_flagged <- q3_cooks > 4 / nrow(player_data)
+
+q3_refitted_model <- glm(
+  injured ~ age + training_load + prev_injuries,
+  family = binomial,
+  data = player_data[!q3_flagged, , drop = FALSE]
+)
+
+sum(q3_flagged)
+
+round(
+  cbind(
+    all_players = exp(coef(q3_injury_model)),
+    without_flagged_players = exp(coef(q3_refitted_model))
+  ),
+  3
+)
+
+
+# 5. Grouped goodness-of-fit checks
+q3_grouped_fit <- function(model, groups = 10,
+                           method = "quantile") {
+  predicted <- fitted(model)
+  observed <- model$y
+
+  if (method == "rank") {
+    group <- cut(
+      rank(predicted, ties.method = "first"),
+      breaks = groups,
+      labels = FALSE
+    )
+  } else {
+    group <- cut(
+      predicted,
+      breaks = unique(quantile(
+        predicted,
+        seq(0, 1, length.out = groups + 1)
+      )),
+      include.lowest = TRUE
+    )
+  }
+
+  n <- as.numeric(tapply(observed, group, length))
+  actual <- as.numeric(tapply(observed, group, sum))
+  expected <- as.numeric(tapply(predicted, group, sum))
+
+  statistic <- sum(
+    (actual - expected)^2 /
+      (expected * (1 - expected / n))
+  )
+
+  list(
+    table = data.frame(
+      n = n,
+      observed = actual,
+      expected = expected
+    ),
+    p_value = pchisq(
+      statistic,
+      df = length(n) - 2,
+      lower.tail = FALSE
+    )
+  )
+}
+
+# Baseline model, 10 groups ranked by predicted risk
+q3_baseline_fit <- q3_grouped_fit(
+  q3_injury_model, 10, "rank"
+)
+
+round(q3_baseline_fit$table, 2)
+q3_baseline_fit$p_value
+
+# Interaction model, different groupings
+q3_interaction_fit_p <- sapply(
+  c(5, 8, 10, 12),
+  function(g) {
+    q3_grouped_fit(
+      q3_interaction_model, g, "quantile"
+    )$p_value
+  }
+)
+
+names(q3_interaction_fit_p) <- c(
+  "5 groups", "8 groups", "10 groups", "12 groups"
+)
+
+q3_interaction_fit_p
+
+
+# 6. Training-load odds ratios at different ages
+# Refit with age centred at each selected value.
+q3_or_at_age <- function(a) {
+  centred_model <- glm(
+    injured ~ I(age - a) * training_load + prev_injuries,
+    family = binomial,
+    data = player_data
+  )
+
+  interval <- suppressMessages(
+    confint(centred_model, "training_load")
+  )
+
+  c(
+    age = a,
+    odds_ratio = exp(
+      unname(coef(centred_model)["training_load"])
+    ),
+    lower_95 = exp(interval[1]),
+    upper_95 = exp(interval[2])
+  )
+}
+
+q3_age_odds_ratios <- t(
+  sapply(c(20, 25, 30, 35), q3_or_at_age)
+)
+
+round(q3_age_odds_ratios, 2)
+
+
+# 7. Check whether minutes played improves the injury model
+q3_minutes_model <- glm(
+  injured ~ age + training_load + prev_injuries +
+    I(minutes_played / 1000),
+  family = binomial,
+  data = player_data
+)
+
+anova(
+  q3_injury_model,
+  q3_minutes_model,
+  test = "Chisq"
+)
+
+
+# 8. Check whether adding team as a fixed effect helps
+q3_team_model <- glm(
+  injured ~ age + training_load + prev_injuries + team,
+  family = binomial,
+  data = player_data
+)
+
+anova(
+  q3_injury_model,
+  q3_team_model,
+  test = "Chisq"
 )
 ```
 
