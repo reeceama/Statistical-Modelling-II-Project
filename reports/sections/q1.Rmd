@@ -46,26 +46,140 @@ source("code/report_helpers.R")
 
 **Fit.**
 
-## Differences between teams
+## Training load effect across players and teams
 
 ```{r q1-teams}
-# Differences between teams
+# Training load effect across players and teams
+# The week 2 model, then training load x age, previous injuries and position, added one at a time (new checks for the report)
+load_lm <- lm(minutes_played ~ training_load + position, data = player_data)
+load_age_main <- update(load_lm, . ~ . + age)
+load_prev_main <- update(load_lm, . ~ . + prev_injuries)
+load_age <- update(load_age_main, . ~ . + training_load:age)
+load_prev <- update(load_prev_main, . ~ . + training_load:prev_injuries)
+load_position <- update(load_lm, . ~ . + training_load:position)
+
+# F test p-value for each interaction
+load_p <- function(without, with) anova(without, with)$`Pr(>F)`[2]
+load_p_age <- load_p(load_age_main, load_age)
+load_p_prev <- load_p(load_prev_main, load_prev)
+load_p_position <- load_p(load_lm, load_position)
+
+# Training load effect (minutes per level) with a 95% CI, at a given age or for a given position
+load_at_age <- function(a) {
+  m <- lm(minutes_played ~ training_load * I(age - a) + position, data = player_data)
+  c(coef(m)["training_load"], confint(m)["training_load", ])
+}
+load_at_position <- function(p) {
+  m <- lm(minutes_played ~ training_load * relevel(position, ref = p), data = player_data)
+  c(coef(m)["training_load"], confint(m)["training_load", ])
+}
+load_all <- c(coef(load_lm)["training_load"], confint(load_lm)["training_load", ])
+
+# Random team intercept, then random training load slopes as well (week 11, sections 3, 4.1 and 5)
+# Fitted by maximum likelihood so the AICs compare. Training load is centred for the random slopes model.
+player_data$training_centred <- player_data$training_load - mean(player_data$training_load)
+teams_mixed <- lmer(minutes_played ~ training_load + position + (1 | team), data = player_data, REML = FALSE)
+teams_slopes <- lmer(
+  minutes_played ~ training_centred + position + (1 + training_centred | team),
+  data = player_data, REML = FALSE,
+  control = lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 100000))
+)
+teams_var <- as.numeric(VarCorr(teams_mixed)$team[1, 1])
+teams_icc <- teams_var / (teams_var + sigma(teams_mixed)^2)
+teams_lrt_p <- anova(teams_mixed, teams_slopes)$`Pr(>Chisq)`[2]
+
+# The text says every team's 95% interval includes 0
+teams_re <- as.data.frame(ranef(teams_mixed, condVar = TRUE))
+stopifnot(all(abs(teams_re$condval) < 1.96 * teams_re$condsd))
+
+# The text says the week 2 model has the lowest AIC. AICs are given to 1 decimal place.
+load_aics <- sapply(list(load_age, load_prev, load_position, teams_mixed, teams_slopes), AIC)
+stopifnot(all(load_aics > AIC(load_lm)))
+aic1 <- function(x) sprintf("%.1f", x)
+
+# Residual spread by position (week 2, section 5.5)
+load_resid_sd <- tapply(residuals(load_lm), player_data$position, sd)
+stopifnot(names(which.min(load_resid_sd)) == "GK", names(which.max(load_resid_sd)) == "MID")
 ```
 
-**Methods.**
+**Methods.** As minutes played is continuous, we start from a linear model with training load and position, which gives one training load effect for every player. To check whether this effect differs between players, we added interactions between training load and age, previous injuries and position, one at a time, testing each with an F test. As players are also grouped in teams, we then used linear mixed models with a random team intercept, then a random training load slope, tested with a likelihood ratio test.
 
-**Results.**
+**Results.** Harder training is associated with more minutes, and we found no evidence that this depends on who the player is. For all players, each extra training load level is associated with `r f(load_all[1])` more minutes (95% CI `r f(load_all[2])` to `r f(load_all[3])`). This interval is well above 0, so there is strong evidence of a positive association, but its size is uncertain. There is no evidence that the effect depends on age (`r p_text(load_p_age)`), previous injuries (`r p_text(load_p_prev)`), position (`r p_text(load_p_position)`) or team (`r p_text(teams_lrt_p)`). For example, it is `r f(load_at_age(20)[1])` minutes at age 20 and `r f(load_at_age(30)[1])` at age 30. The estimates vary more by position, from `r f(load_at_position("DEF")[1])` for defenders to `r f(load_at_position("FWD")[1])` for forwards, but their intervals are wide and overlap. Team explains only `r f(100 * teams_icc)`% of the remaining variation in minutes, which we would expect as every team plays the same number of matches.
 
-**Fit.**
+**Fit.** The starting model has the lowest AIC, at `r aic1(AIC(load_lm))` compared to between `r aic1(min(load_aics))` and `r aic1(max(load_aics))` for the others. The random slopes model is also singular, meaning it is too complex for the data to estimate properly. We therefore keep the starting model, with one training load effect for every player. Its residuals are close to normal, with `r sum(abs(rstandard(load_lm)) > 2)` of the `r nrow(player_data)` players (`r f(100 * mean(abs(rstandard(load_lm)) > 2))`%) beyond ±2 standard deviations, about the 5% we would expect, and `r if (any(abs(rstandard(load_lm)) > 3)) stop("some residuals are beyond 3") else "none"` beyond ±3. Their spread varies a little by position, from `r f(min(load_resid_sd))` minutes for goalkeepers to `r f(max(load_resid_sd))` for midfielders, so the intervals are approximate.
 
-## Minutes gained against injury risk
+## Training load, playing time and injury risk
 
 ```{r q1-tradeoff}
-# Minutes gained against injury risk
+# Training load, playing time and injury risk
+# Whether injuries cancel out the extra minutes: the week 2 minutes model with this season's injury added (new check for the report)
+pay_data <- transform(player_data, injured_yes = as.numeric(as.character(injured)))
+pay_model <- lm(minutes_played ~ training_load + position + injured_yes, data = pay_data)
+pay_injured <- c(coef(pay_model)["injured_yes"], confint(pay_model)["injured_yes", ])
+pay_injured_p <- summary(pay_model)$coefficients["injured_yes", "Pr(>|t|)"]
+pay_load <- c(coef(pay_model)["training_load"], confint(pay_model)["training_load", ])
+pay_interaction_p <- anova(pay_model, update(pay_model, . ~ . + training_load:injured_yes))$`Pr(>F)`[2]
+
+# The week 2 model without the most influential players, those with a Cook's distance above 4/n (week 5, section 5.1)
+pay_influential <- cooks.distance(load_lm) > 4 / nrow(player_data)
+pay_refit <- update(load_lm, data = player_data[!pay_influential, ])
+pay_refit_ci <- c(coef(pay_refit)["training_load"], confint(pay_refit)["training_load", ])
+
+# Predicted injury risk (%) at age 30 with no previous injuries, from the week 10 model with age x training load
+pay_risk_model <- glm(injured ~ age * training_load + prev_injuries, data = player_data, family = binomial)
+pay_risk <- function(load) 100 * predict(pay_risk_model, data.frame(age = 30, training_load = load, prev_injuries = 0), type = "response")
+
+# 95% interval for the change in risk from training load 3 to 5, from simulating the model's coefficients
+set.seed(6134)
+pay_sims <- MASS::mvrnorm(100000, coef(pay_risk_model), vcov(pay_risk_model))
+pay_x <- function(load) c(1, 30, load, 0, 30 * load) # intercept, age, training load, previous injuries, age x training load
+pay_risk_ci <- 100 * quantile(plogis(pay_sims %*% pay_x(5)) - plogis(pay_sims %*% pay_x(3)), c(0.025, 0.975))
 ```
 
-**Methods.**
+**Methods.** To see whether injuries cancel out these extra minutes, we added whether each player was injured this season to the linear model from Section 2.2. We also tested an interaction between injury and training load, in case the training load effect is different for injured players.
 
-**Results.**
+**Results.** The extra minutes remain after allowing for injury. Each training load level is still associated with `r f(pay_load[1])` more minutes (95% CI `r f(pay_load[2])` to `r f(pay_load[3])`), or about `r f(pay_load[1] / 90, 2)` full matches, and there is no evidence that this differs for injured players (`r p_text(pay_interaction_p)`). Injured players are predicted to play only `r f(abs(pay_injured[1]))` fewer minutes than uninjured players with the same training load and position (`r p_text(pay_injured_p)`). The 95% CI runs from `r f(abs(pay_injured[2]))` fewer to `r f(pay_injured[3])` more, so an average difference of more than about 1.5 matches is unlikely. Figure \ref{fig:q1-injury-minutes} shows this, as the two lines rise together and their intervals overlap at every training load.
+
+```{r q1-injury-minutes, fig.cap = "Predicted minutes by training load for injured and uninjured players, averaged over positions. Shading shows 95% CIs and the points are the observed means (training loads 1 and 2 are combined, as few players are at level 1).", fig.height = 3, fig.width = 7, out.width = "85%", fig.pos = "!ht"}
+# Separate training load lines for injured and uninjured players, averaged over the positions in the data
+pay_lines_model <- update(pay_model, . ~ . + training_load:injured_yes)
+pay_line <- function(injured_yes) {
+  t(sapply(seq(1, 5, 0.1), function(load) {
+    x <- colMeans(model.matrix(pay_lines_model))
+    x["training_load"] <- load
+    x["injured_yes"] <- injured_yes
+    x["training_load:injured_yes"] <- load * injured_yes
+    estimate <- sum(x * coef(pay_lines_model))
+    margin <- qt(0.975, df.residual(pay_lines_model)) * sqrt(drop(t(x) %*% vcov(pay_lines_model) %*% x))
+    c(load = load, fit = estimate, lower = estimate - margin, upper = estimate + margin)
+  }))
+}
+pay_lines <- list(pay_line(0), pay_line(1))
+# The text says both lines rise and their intervals overlap at every training load
+stopifnot(diff(pay_lines[[1]][, "fit"]) > 0, diff(pay_lines[[2]][, "fit"]) > 0,
+          pay_lines[[1]][, "lower"] < pay_lines[[2]][, "upper"], pay_lines[[2]][, "lower"] < pay_lines[[1]][, "upper"])
+pay_data$load_group <- pmax(pay_data$training_load, 2)
+pay_means <- aggregate(cbind(training_load, minutes_played) ~ load_group + injured_yes, data = pay_data, FUN = mean)
+
+pay_cols <- c("steelblue4", "firebrick")
+par(mar = c(3, 3.2, 0.5, 0.8), mgp = c(1.9, 0.6, 0), cex.axis = 0.85)
+plot(NULL, xlim = c(1, 5), ylim = range(sapply(pay_lines, function(l) range(l[, c("lower", "upper")])), pay_means$minutes_played),
+     xlab = "Training load", ylab = "Minutes played")
+for (i in 1:2) {
+  l <- pay_lines[[i]]
+  polygon(c(l[, "load"], rev(l[, "load"])), c(l[, "lower"], rev(l[, "upper"])), col = adjustcolor(pay_cols[i], 0.18), border = NA)
+}
+for (i in 1:2) {
+  lines(pay_lines[[i]][, "load"], pay_lines[[i]][, "fit"], col = pay_cols[i], lwd = 2.5, lty = i)
+  points(minutes_played ~ training_load, data = pay_means[pay_means$injured_yes == i - 1, ], col = pay_cols[i], pch = c(16, 17)[i], cex = 1.2)
+}
+legend("topleft", legend = c("Uninjured", "Injured"), col = pay_cols, lty = 1:2, lwd = 2.5, pch = c(16, 17), bty = "n")
+```
+
+However, harder training also comes with a higher injury risk for older players (Section 4.2). For example, for a 30 year old with no previous injuries, the predicted risk is `r f(pay_risk(3))`% at training load 3 and `r f(pay_risk(5))`% at training load 5, a difference of `r f(pay_risk(5) - pay_risk(3))` percentage points (95% CI `r f(pay_risk_ci[1])` to `r f(pay_risk_ci[2])`). This interval is wide, as only `r sum(player_data$age >= 30 & player_data$training_load == 5)` players aged 30 or over are at training load 5.
+
+**Limitations.** The training load effect falls to `r f(pay_refit_ci[1])` minutes per level without the `r sum(pay_influential)` most influential players (95% CI `r f(pay_refit_ci[2])` to `r f(pay_refit_ci[3])`), so we are more certain of its direction than its size. The data only record whether a player was injured, not when or for how long. Players who play more also have more chances to get injured, which could hide any minutes lost to injury. These are also associations only. Players who are picked more often may also be given more training, so the training itself may not explain the extra minutes.
 
 ## Answer {-}
+
+Yes, in terms of playing time. Each extra training load level is associated with about `r f(load_all[1] / 90, 2)` more matches a season (95% CI `r f(load_all[2] / 90, 2)` to `r f(load_all[3] / 90, 2)`), and we found no evidence that this depends on who the player is or whether they were injured. However, for older players harder training also comes with a much higher risk of injury.

@@ -59,10 +59,10 @@ source("code/report_helpers.R")
 
 **Fit.**
 
-## Differences between teams
+## Training load effect across players and teams
 
 ```{r q1-teams}
-# Differences between teams
+# Training load effect across players and teams
 ```
 
 **Methods.**
@@ -71,10 +71,10 @@ source("code/report_helpers.R")
 
 **Fit.**
 
-## Minutes gained against injury risk
+## Training load, playing time and injury risk
 
 ```{r q1-tradeoff}
-# Minutes gained against injury risk
+# Training load, playing time and injury risk
 ```
 
 **Methods.**
