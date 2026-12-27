@@ -28,9 +28,25 @@ source("code/report_helpers.R")
 # Data explored
 summary(match_data[, c("goals_scored", "goals_conceded", "opponent_rank")])
 table(match_data$home_away)
+# Week 8, 1.1: observed win rates by venue and opponent strength
+explore_result <- factor(ifelse(match_data$goals_scored > match_data$goals_conceded,
+                                "Win", ifelse(match_data$goals_scored == match_data$goals_conceded,
+                                              "Draw", "Loss")),
+                         levels = c("Loss", "Draw", "Win"))
+explore_strength <- cut(match_data$opponent_rank, c(0, 8, 16, 24),
+                        labels = c("Top", "Middle", "Bottom"))
+venue_win <- prop.table(table(match_data$home_away, explore_result), 1)[, "Win"]
+strength_win <- prop.table(table(explore_strength, explore_result), 1)[, "Win"]
+goals_moments <- sapply(match_data[c("goals_scored", "goals_conceded")],
+                        function(x) c(mean = mean(x), variance = var(x)))
+big_win <- match_data$goals_scored == 8 & match_data$goals_conceded == 0
+stopifnot(sum(big_win) == 1)
+goals_moments
+venue_win
+strength_win
 ```
 
-**Data explored.** Over Ashford's `r nrow(match_data)` matches, they scored `r f(mean(match_data$goals_scored[match_data$home_away == "Home"]), 2)` goals per match at home and `r f(mean(match_data$goals_scored[match_data$home_away == "Away"]), 2)` away, and conceded `r f(mean(match_data$goals_conceded[match_data$home_away == "Home"]), 2)` and `r f(mean(match_data$goals_conceded[match_data$home_away == "Away"]), 2)`. Opponent rank runs from 1 (strongest) to 24 (weakest). We model goals scored and conceded, then match results, then use the goals models to predict results.
+**Data explored.** Over Ashford's `r nrow(match_data)` matches, they scored `r f(mean(match_data$goals_scored[match_data$home_away == "Home"]), 2)` goals per match at home and `r f(mean(match_data$goals_scored[match_data$home_away == "Away"]), 2)` away, and conceded `r f(mean(match_data$goals_conceded[match_data$home_away == "Home"]), 2)` and `r f(mean(match_data$goals_conceded[match_data$home_away == "Away"]), 2)`. Opponent rank runs from 1 (strongest) to 24 (weakest). Ashford won `r f(100 * venue_win["Home"])`% at home and `r f(100 * venue_win["Away"])`% away; win rates against top, middle and bottom opponents were `r f(100 * strength_win["Top"])`%, `r f(100 * strength_win["Middle"])`% and `r f(100 * strength_win["Bottom"])`%. The largest win was 8–0, at home against rank `r match_data$opponent_rank[big_win]`. Overall mean and variance were `r f(goals_moments["mean", "goals_scored"], 2)` and `r f(goals_moments["variance", "goals_scored"], 2)` for goals scored, and `r f(goals_moments["mean", "goals_conceded"], 2)` and `r f(goals_moments["variance", "goals_conceded"], 2)` for goals conceded. Goals are counts, making Poisson regression a starting point; the marginal means and variances differ, so dispersion is checked after allowing for venue and rank. We model goals scored and conceded, then match results, then use the goals models to predict results.
 
 ## How do venue and opponent strength relate to goals?
 
@@ -49,6 +65,20 @@ goals_conceded_model <- glm(
   data = match_data
 )
 
+# Likelihood ratio tests: interaction and both additive main effects
+goals_models <- list(scored = goals_scored_model, conceded = goals_conceded_model)
+interaction_tests <- lapply(goals_models, function(m)
+  anova(m, update(m, . ~ . + home_away:opponent_rank), test = "Chisq"))
+main_effect_tests <- lapply(goals_models, function(m) drop1(m, test = "Chisq"))
+lrt_p <- function(x, row) x[row, "Pr(>Chi)"]
+# Sensitivity: remove only the observed 8-0 match and refit both models
+no_big <- match_data[!big_win, ]
+sensitivity_models <- lapply(goals_models, function(m) update(m, data = no_big))
+rr_ci <- function(m) exp(cbind(RR = coef(m), suppressMessages(confint(m))))
+sensitivity_rr <- lapply(sensitivity_models, rr_ci)
+print(interaction_tests)
+print(main_effect_tests)
+print(sensitivity_rr)
 # Model summaries
 summary(goals_scored_model)
 summary(goals_conceded_model)
@@ -82,68 +112,41 @@ c(
 )
 ```
 
-```{r q2-goals-fig, fig.width = 6, fig.height = 2.6, fig.cap="Observed goals scored and fitted expected goals by opponent rank and match location"}
+```{r q2-goals-fig, fig.width = 7, fig.height = 3.8, fig.cap="Each point is one match (slightly offset horizontally by venue); lines show average goals predicted by the model and shading shows 95% confidence intervals for the average."}
 library(ggplot2)
-
 plot_data <- expand.grid(
-  opponent_rank = seq(
-    min(match_data$opponent_rank),
-    max(match_data$opponent_rank),
-    length.out = 100
-  ),
+  opponent_rank = seq(min(match_data$opponent_rank), max(match_data$opponent_rank), length.out = 100),
   home_away = levels(match_data$home_away)
 )
-
-pred <- predict(
-  goals_scored_model,
-  newdata = plot_data,
-  type = "link",
-  se.fit = TRUE
-)
-
+pred <- predict(goals_scored_model, newdata = plot_data, type = "link", se.fit = TRUE)
 plot_data$fitted <- exp(pred$fit)
 plot_data$lower <- exp(pred$fit - 1.96 * pred$se.fit)
 plot_data$upper <- exp(pred$fit + 1.96 * pred$se.fit)
-
+point_data <- transform(match_data,
+  plot_rank = opponent_rank + ifelse(home_away == "Home", 0.18, -0.18))
 ggplot() +
-  geom_point(
-    data = match_data,
-    aes(x = opponent_rank, y = goals_scored, colour = home_away),
-    alpha = 0.7
-  ) +
-  geom_ribbon(
-    data = plot_data,
-    aes(
-      x = opponent_rank,
-      ymin = lower,
-      ymax = upper,
-      fill = home_away
-    ),
-    alpha = 0.15
-  ) +
-  geom_line(
-    data = plot_data,
-    aes(
-      x = opponent_rank,
-      y = fitted,
-      colour = home_away
-    ),
-    linewidth = 1
-  ) +
-  labs(
-    x = "Opponent rank (1 = strongest)",
-    y = "Goals scored",
-    colour = "Match location",
-    fill = "Match location"
-  ) +
-  theme_minimal()
+  geom_ribbon(data = plot_data, aes(x = opponent_rank, ymin = lower, ymax = upper, fill = home_away),
+              alpha = 0.15, colour = NA) +
+  geom_line(data = plot_data, aes(x = opponent_rank, y = fitted, colour = home_away), linewidth = 0.9) +
+  geom_point(data = point_data, aes(x = plot_rank, y = goals_scored, colour = home_away, shape = home_away), size = 2.2) +
+  geom_text(data = point_data[big_win, ], aes(x = plot_rank, y = goals_scored, label = "8–0 win"),
+            hjust = 1.15, vjust = -0.5, size = 3, show.legend = FALSE) +
+  scale_colour_manual(values = c(Away = "#0072B2", Home = "#D55E00")) +
+  scale_fill_manual(values = c(Away = "#0072B2", Home = "#D55E00")) +
+  scale_shape_manual(values = c(Away = 1, Home = 17)) +
+  scale_x_continuous(breaks = c(1, 5, 10, 15, 20, 24), expand = expansion(add = 1.5)) +
+  scale_y_continuous(breaks = 0:8, expand = expansion(mult = c(.03, .15))) +
+  labs(x = "Opponent rank (1 = strongest)", y = "Goals scored",
+       colour = "Venue", fill = "Venue", shape = "Venue") +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
 ```
 
-**Methods.** Goals scored and conceded are counts, so we fitted a Poisson regression for each, with venue and opponent rank as explanatory variables. The week 6 likelihood ratio tests found no venue × rank interaction, so both models are additive.
+**Methods.** Goals scored and conceded are counts, so we fitted a Poisson regression for each, with venue and opponent rank as explanatory variables. Likelihood ratio tests found no evidence of a venue × rank interaction (scored: `r p_text(lrt_p(interaction_tests$scored, 2))`; conceded: `r p_text(lrt_p(interaction_tests$conceded, 2))`), so both models are additive. Removing either venue or rank worsened fit (scored: `r p_text(lrt_p(main_effect_tests$scored, "home_away"))` and `r p_text(lrt_p(main_effect_tests$scored, "opponent_rank"))`; conceded: `r p_text(lrt_p(main_effect_tests$conceded, "home_away"))` and `r p_text(lrt_p(main_effect_tests$conceded, "opponent_rank"))`, respectively), so both were retained.
 
-**Results.** At home, Ashford scored about twice as many goals (RR `r f(exp(coef(goals_scored_model))["home_awayHome"])`, 95% CI `r f(exp(confint(goals_scored_model))["home_awayHome", 1])` to `r f(exp(confint(goals_scored_model))["home_awayHome", 2])`) and conceded about half as many (RR `r f(exp(coef(goals_conceded_model))["home_awayHome"])`, 95% CI `r f(exp(confint(goals_conceded_model))["home_awayHome", 1])` to `r f(exp(confint(goals_conceded_model))["home_awayHome", 2])`). Each place weaker in opponent rank was associated with more goals scored (RR `r f(exp(coef(goals_scored_model))["opponent_rank"])`, 95% CI `r f(exp(confint(goals_scored_model))["opponent_rank", 1])` to `r f(exp(confint(goals_scored_model))["opponent_rank", 2])`) and fewer conceded (RR `r f(exp(coef(goals_conceded_model))["opponent_rank"])`, 95% CI `r f(exp(confint(goals_conceded_model))["opponent_rank", 1])` to `r f(exp(confint(goals_conceded_model))["opponent_rank", 2])`) (Figure 1).
+**Results.** RR means rate ratio: the multiplicative change in expected goals, holding the other predictor fixed. At home, Ashford scored about twice as many goals (RR `r f(exp(coef(goals_scored_model))["home_awayHome"])`, 95% CI `r f(exp(confint(goals_scored_model))["home_awayHome", 1])` to `r f(exp(confint(goals_scored_model))["home_awayHome", 2])`) and conceded about half as many (RR `r f(exp(coef(goals_conceded_model))["home_awayHome"])`, 95% CI `r f(exp(confint(goals_conceded_model))["home_awayHome", 1])` to `r f(exp(confint(goals_conceded_model))["home_awayHome", 2])`). Each place weaker in opponent rank was associated with more goals scored (RR `r f(exp(coef(goals_scored_model))["opponent_rank"])`, 95% CI `r f(exp(confint(goals_scored_model))["opponent_rank", 1])` to `r f(exp(confint(goals_scored_model))["opponent_rank", 2])`) and fewer conceded (RR `r f(exp(coef(goals_conceded_model))["opponent_rank"])`, 95% CI `r f(exp(confint(goals_conceded_model))["opponent_rank", 1])` to `r f(exp(confint(goals_conceded_model))["opponent_rank", 2])`), equivalent to about 6% more scored and 5% fewer conceded per place weaker (Figure 1).
 
-**Fit.** Neither model shows lack of fit (goals scored: deviance `r f(deviance(goals_scored_model))` on `r df.residual(goals_scored_model)` df, `r p_text(pchisq(deviance(goals_scored_model), df.residual(goals_scored_model), lower.tail = FALSE))`; conceded: `r f(deviance(goals_conceded_model))`, `r p_text(pchisq(deviance(goals_conceded_model), df.residual(goals_conceded_model), lower.tail = FALSE))`). Goals conceded is underdispersed (Pearson dispersion `r f(sum(residuals(goals_conceded_model, type = "pearson")^2) / df.residual(goals_conceded_model), 2)`), so its standard errors are conservative. Without the 8 to 0 win, every effect keeps its direction but the evidence weakens.
+**Fit.** Neither model shows lack of fit (goals scored: deviance `r f(deviance(goals_scored_model))` on `r df.residual(goals_scored_model)` df, `r p_text(pchisq(deviance(goals_scored_model), df.residual(goals_scored_model), lower.tail = FALSE))`; conceded: `r f(deviance(goals_conceded_model))`, `r p_text(pchisq(deviance(goals_conceded_model), df.residual(goals_conceded_model), lower.tail = FALSE))`). Goals conceded is underdispersed (Pearson dispersion `r f(sum(residuals(goals_conceded_model, type = "pearson")^2) / df.residual(goals_conceded_model), 2)`), so its standard errors are conservative. Without the 8–0 win, only opponent rank for goals conceded remained significant at the 5% level (profile 95% CIs excluding 1). The home and rank RRs were `r f(sensitivity_rr$scored["home_awayHome", "RR"])` (`r ci_text(sensitivity_rr$scored["home_awayHome", 2:3])`) and `r f(sensitivity_rr$scored["opponent_rank", "RR"])` (`r ci_text(sensitivity_rr$scored["opponent_rank", 2:3])`) for goals scored, and `r f(sensitivity_rr$conceded["home_awayHome", "RR"])` (`r ci_text(sensitivity_rr$conceded["home_awayHome", 2:3])`) and `r f(sensitivity_rr$conceded["opponent_rank", "RR"])` (`r ci_text(sensitivity_rr$conceded["opponent_rank", 2:3])`) for goals conceded, respectively.
 
 ## How do venue and opponent strength relate to results?
 
@@ -308,6 +311,19 @@ predicted_results <- c(
 )
 
 predicted_proportions <- predicted_results / nrow(match_data)
+# Conditional season simulation: fixed fitted means, independent Poisson goals.
+# Each replicate uses the same 46 fixtures; parameter uncertainty is not included.
+set.seed(123)
+n_sim <- 100000
+sim_scored <- matrix(rpois(n_sim * nrow(match_data),
+                            rep(match_data$expected_scored, each = n_sim)), nrow = n_sim)
+sim_conceded <- matrix(rpois(n_sim * nrow(match_data),
+                              rep(match_data$expected_conceded, each = n_sim)), nrow = n_sim)
+season_sim <- cbind(Win = rowSums(sim_scored > sim_conceded),
+                    Draw = rowSums(sim_scored == sim_conceded),
+                    Loss = rowSums(sim_scored < sim_conceded))
+season_ranges <- apply(season_sim, 2, quantile, probs = c(.025, .975))
+print(season_ranges)
 
 predicted_results
 predicted_proportions
@@ -386,7 +402,7 @@ head(scoreline_table, 6)
 
 **Methods.** Assuming goals scored and conceded are independent given venue and rank, we combined the two models' Poisson distributions to give each match's probability of a win, draw or loss, and summed these over the season.
 
-**Results.** The models predict `r f(predicted_results["Win"])` wins, `r f(predicted_results["Draw"])` draws and `r f(predicted_results["Loss"])` losses, against `r observed_results["Win"]`, `r observed_results["Draw"]` and `r observed_results["Loss"]` observed, so the overall pattern is reproduced closely. Individual scorelines are less accurate: `r f(expected_00)` 0 to 0 draws were expected against `r observed_00` observed, and `r f(expected_11)` 1 to 1 draws against `r observed_11`.
+**Results.** The models predict `r f(predicted_results["Win"])` wins, `r f(predicted_results["Draw"])` draws and `r f(predicted_results["Loss"])` losses, against `r observed_results["Win"]`, `r observed_results["Draw"]` and `r observed_results["Loss"]` observed, so the overall pattern is reproduced closely. These are the same matches used to fit the models, so some agreement is expected; this is not an independent validation. Simulating the same fixtures from the fitted goal distributions gives 95% season-total ranges of `r f(season_ranges[1, "Win"], 0)` to `r f(season_ranges[2, "Win"], 0)` wins, `r f(season_ranges[1, "Draw"], 0)` to `r f(season_ranges[2, "Draw"], 0)` draws and `r f(season_ranges[1, "Loss"], 0)` to `r f(season_ranges[2, "Loss"], 0)` losses. These describe match-to-match randomness conditional on the fitted means, not uncertainty in the fitted coefficients. Individual scorelines are less accurate: `r f(expected_00)` 0 to 0 draws were expected against `r observed_00` observed, and `r f(expected_11)` 1 to 1 draws against `r observed_11`.
 
 ## Answer {-}
 
