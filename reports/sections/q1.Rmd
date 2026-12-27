@@ -208,6 +208,12 @@ load_position <- update(load_lm, . ~ . + training_load:position)
 load_terms <- drop1(load_lm, test = "F")
 stopifnot(load_terms[c("training_load", "position"), "Pr(>F)"] < 0.001)
 
+# Partial R^2 (%): the share of the variation left by the other variable that each one explains
+# The answer says position is more strongly linked to minutes than training load
+load_partial_r2 <- 100 * load_terms[["Sum of Sq"]] / load_terms[["RSS"]]
+names(load_partial_r2) <- rownames(load_terms)
+stopifnot(load_partial_r2["position"] > load_partial_r2["training_load"])
+
 # F test p-value for each interaction
 load_p <- function(without, with) anova(without, with)$`Pr(>F)`[2]
 load_p_age <- load_p(load_age_main, load_age)
@@ -228,11 +234,13 @@ teams_slopes <- lmer(
   control = lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 100000))
 )
 teams_lrt_p <- anova(teams_mixed, teams_slopes)$`Pr(>Chisq)`[2]
+stopifnot(isSingular(teams_slopes)) # the text says the random slope model is singular
 
 # The text says no p-value is below 0.05 and that the week 2 model has the lowest AIC. AICs are given to 1 decimal place.
 stopifnot(c(load_p_age, load_p_prev, load_p_position, teams_lrt_p) > 0.05)
 load_aics <- sapply(list(load_age, load_prev, load_position, teams_slopes), AIC)
 stopifnot(all(load_aics > AIC(load_lm)), AIC(teams_mixed) > AIC(load_lm))
+stopifnot(AIC(teams_mixed) - AIC(load_lm) < 1) # the text says these two are almost the same
 aic1 <- function(x) formatC(x, digits = 1, format = "f", big.mark = ",")
 
 # The answer says goalkeepers play the most and forwards the least, at the same training load
@@ -262,7 +270,9 @@ load_refit_ci <- c(coef(load_refit)["training_load"], confint(load_refit)["train
 
 **Methods.** Section 2.1 found that training load and position are both associated with minutes (p < 0.001). The response, minutes played, is continuous, so we use a linear model with both. To check whether the link with training load is the same for every player, we add its interactions with age, previous injuries and position one at a time, using F tests. As players are grouped in teams, we also use a likelihood ratio test to compare linear mixed models with and without a random slope. Both have a random intercept, which lets average minutes differ between teams, and the random slope also lets the link differ.
 
-**Results.** Each extra training load level is associated with `r f(load_all[1])` more minutes (95% CI `r f(load_all[2])` to `r f(load_all[3])`). Going from the lowest level to the highest is associated with about `r f(load_range[1])` more minutes (95% CI `r f(load_range[2])` to `r f(load_range[3])`), which is about half the gap between goalkeepers and forwards. There is no evidence that this link depends on age (`r p_text(load_p_age)`), previous injuries (`r p_text(load_p_prev)`), position (`r p_text(load_p_position)`) or team (`r p_text(teams_lrt_p)`). The model without these terms also has the lowest AIC, at `r aic1(AIC(load_lm))` compared with `r aic1(AIC(teams_mixed))` with a random intercept for team and `r aic1(min(load_aics))` to `r aic1(max(load_aics))` when the link can differ. We therefore drop the interactions, random slope and random intercept, and keep training load and position.
+**Results.** Each extra training load level is associated with `r f(load_all[1])` more minutes (95% CI `r f(load_all[2])` to `r f(load_all[3])`). Going from the lowest level to the highest is associated with about `r f(load_range[1])` more minutes (95% CI `r f(load_range[2])` to `r f(load_range[3])`), which is about half the gap between goalkeepers and forwards. Position explains more of the variation in minutes, with a partial $R^2$ of `r f(load_partial_r2["position"], 2)`% compared with `r f(load_partial_r2["training_load"], 2)`% for training load. This is the share of the variation left by the other variable that each one explains.
+
+There is no evidence that the link between training load and minutes depends on age (`r p_text(load_p_age)`), previous injuries (`r p_text(load_p_prev)`), position (`r p_text(load_p_position)`) or team (`r p_text(teams_lrt_p)`). The random slope model is also singular, which means there is too little difference between teams to estimate it properly. Without any of these terms, the AIC is `r aic1(AIC(load_lm))`, almost the same as the `r aic1(AIC(teams_mixed))` with a random intercept for team and lower than the `r aic1(min(load_aics))` to `r aic1(max(load_aics))` when the link can differ. We therefore keep the simpler model with training load and position.
 
 **Fit.** The model fits the data adequately. Its residuals are close to normal, as `r f(load_beyond_2_percent)`% of players are beyond ±2 standard deviations and a normal distribution would give about 5%. Their spread differs a little by position, from `r f(min(load_resid_sd))` minutes for goalkeepers to `r f(max(load_resid_sd))` for midfielders. A straight line for training load is reasonable, as treating its levels as separate categories does not improve the fit (`r p_text(load_line_p)`). Without the `r sum(load_influential)` most influential players, the estimate falls to `r f(load_refit_ci[1])` minutes (95% CI `r f(load_refit_ci[2])` to `r f(load_refit_ci[3])`), so its direction is clearer than its size.
 
