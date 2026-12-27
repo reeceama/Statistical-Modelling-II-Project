@@ -6,12 +6,12 @@ output:
   pdf_document:
     number_sections: true
 fontsize: 11pt
-geometry: margin=2cm
+geometry: "a4paper,margin=2cm"
 header-includes:
   - \usepackage{booktabs}
   - \usepackage{float}
-  - \floatplacement{figure}{!htbp}
-  - \floatplacement{table}{!htbp}
+  - \floatplacement{figure}{!ht}
+  - \floatplacement{table}{!ht}
   - \usepackage{fvextra}
   - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
   - \setlength{\parskip}{2pt}
@@ -45,9 +45,9 @@ knitr::read_chunk("../code/report_helpers.R", labels = "helpers")
 
 # Executive summary {-}
 
-# Introduction and data
+# Choice of questions and data
 
-**Questions.**
+**Choice of questions.**
 
 **Data.**
 
