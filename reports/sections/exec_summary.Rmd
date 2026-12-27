@@ -27,3 +27,14 @@ source("code/report_helpers.R")
 ```
 
 # Executive summary {-}
+Higher training loads are associated with longer playing time, but also greater injury risk among older players. Ashford's results show a clear home advantage.
+
+We analysed simulated data from 620 players across 24 clubs and Ashford's 46 matches during the 2023/24 season.
+
+1. **Higher training loads are associated with more playing time.** Each additional training load level was associated with 144 more minutes per season (95% CI: 96–191), equivalent to approximately 1.6 full matches. Ashford's players followed the wider league pattern.
+
+2. **Ashford perform better at home.** Ashford won 65.2% of home matches compared with 30.4% away. Accounting for opponent strength, they were estimated to score twice as many goals at home (95% CI: 1.18–3.49 times as many). However, the estimated advantage was sensitive to an exceptional 8–0 victory.
+
+3. **Injury risk varies with age, training load and previous injuries.** Injury rates increased with previous injuries. At age 30, each additional training load level was associated with 117% higher injury odds (95% CI: 56–208%), whereas no clear association was found at age 20.
+
+These findings describe associations rather than causal relationships, and individual predictions remain uncertain.
