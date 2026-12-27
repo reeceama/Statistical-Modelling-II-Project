@@ -208,11 +208,13 @@ load_position <- update(load_lm, . ~ . + training_load:position)
 load_terms <- drop1(load_lm, test = "F")
 stopifnot(load_terms[c("training_load", "position"), "Pr(>F)"] < 0.001)
 
-# Partial R^2 (%): the share of the variation left by the other variable that each one explains
+# Share of the variation in minutes (%) explained by position only, training load only and both (R^2)
 # The answer says position is more strongly linked to minutes than training load
-load_partial_r2 <- 100 * load_terms[["Sum of Sq"]] / load_terms[["RSS"]]
-names(load_partial_r2) <- rownames(load_terms)
-stopifnot(load_partial_r2["position"] > load_partial_r2["training_load"])
+r2_percent <- function(model) 100 * summary(model)$r.squared
+position_r2 <- r2_percent(update(load_lm, . ~ position))
+training_r2 <- r2_percent(update(load_lm, . ~ training_load))
+load_r2 <- r2_percent(load_lm)
+stopifnot(position_r2 > training_r2)
 
 # F test p-value for each interaction
 load_p <- function(without, with) anova(without, with)$`Pr(>F)`[2]
@@ -270,7 +272,7 @@ load_refit_ci <- c(coef(load_refit)["training_load"], confint(load_refit)["train
 
 **Methods.** Section 2.1 found that training load and position are both associated with minutes (p < 0.001). The response, minutes played, is continuous, so we use a linear model with both. To check whether the link with training load is the same for every player, we add its interactions with age, previous injuries and position one at a time, using F tests. As players are grouped in teams, we also use a likelihood ratio test to compare linear mixed models with and without a random slope. Both have a random intercept, which lets average minutes differ between teams, and the random slope also lets the link differ.
 
-**Results.** Each extra training load level is associated with `r f(load_all[1])` more minutes (95% CI `r f(load_all[2])` to `r f(load_all[3])`). Going from the lowest level to the highest is associated with about `r f(load_range[1])` more minutes (95% CI `r f(load_range[2])` to `r f(load_range[3])`), which is about half the gap between goalkeepers and forwards. Position explains more of the variation in minutes, with a partial $R^2$ of `r f(load_partial_r2["position"], 2)`% compared with `r f(load_partial_r2["training_load"], 2)`% for training load. This is the share of the variation left by the other variable that each one explains.
+**Results.** Each extra training load level is associated with `r f(load_all[1])` more minutes (95% CI `r f(load_all[2])` to `r f(load_all[3])`). Going from the lowest level to the highest is associated with about `r f(load_range[1])` more minutes (95% CI `r f(load_range[2])` to `r f(load_range[3])`), which is about half the gap between goalkeepers and forwards. On its own, position explains `r f(position_r2)`% of the variation in minutes and training load explains `r f(training_r2, 2)`%, while together they explain `r f(load_r2)`%.
 
 There is no evidence that the link between training load and minutes depends on age (`r p_text(load_p_age)`), previous injuries (`r p_text(load_p_prev)`), position (`r p_text(load_p_position)`) or team (`r p_text(teams_lrt_p)`). The random slope model is also singular, which means there is too little difference between teams to estimate it properly. Without any of these terms, the AIC is `r aic1(AIC(load_lm))`, almost the same as the `r aic1(AIC(teams_mixed))` with a random intercept for team and lower than the `r aic1(min(load_aics))` to `r aic1(max(load_aics))` when the link can differ. We therefore keep the simpler model with training load and position.
 
@@ -312,9 +314,6 @@ for (k in 1:10) {
   cv_predicted[cv_folds == k] <- predict(cv_model, player_data[cv_folds == k, ])
 }
 cv_error <- sqrt(mean((player_data$minutes_played - cv_predicted)^2))
-
-# Share of the variation in minutes the model explains (week 2, section 4.5)
-load_r2 <- 100 * summary(load_lm)$r.squared
 ```
 
 **Methods.** To see whether this pattern holds at Ashford, we use the same model to predict the minutes of Ashford's `r sum(ash)` players from their position and training load. Each prediction has a 95% prediction interval, the range we expect a player's minutes to be in. The random intercept model is used only to estimate each team's effect, which is how far its players are from the league average for the same position and training load. Finally, we check accuracy with 10-fold cross-validation, which predicts each player from a model fitted to other players.
