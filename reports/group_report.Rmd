@@ -1,45 +1,53 @@
 ---
-title: "Statistical Modelling II Group Project"
+title: "**Statistical Modelling II Group Project**"
 subtitle: "Midland Premier League 2023/24"
-author: "Reece, Sabrina, Saema, Sufia, Summer"
+author: "Reece Amaru Mings-Alleyne, Sabrina Mezrar, Saema Joita Obaide, Sufia Mustafa, Summer Orchid Goh"
 output:
   pdf_document:
     number_sections: true
 fontsize: 11pt
-geometry: margin=2cm
+geometry: "a4paper,margin=2cm"
 header-includes:
   - \usepackage{booktabs}
   - \usepackage{float}
-  - \floatplacement{figure}{!htbp}
-  - \floatplacement{table}{!htbp}
+  - \floatplacement{figure}{!ht}
+  - \floatplacement{table}{!ht}
   - \usepackage{fvextra}
   - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
   - \setlength{\parskip}{2pt}
   - \usepackage[compact]{titlesec}
   - \titlespacing*{\section}{0pt}{8pt}{3pt}
   - \titlespacing*{\subsection}{0pt}{6pt}{2pt}
+  - \usepackage{titling}
+  - \setlength{\droptitle}{-1.8cm}
+  - \pretitle{\begin{center}\Large}
+  - \posttitle{\par\end{center}\vspace{-9pt}}
+  - \preauthor{\begin{center}\normalsize\itshape}
+  - \postauthor{\par\end{center}\vspace{-5pt}\hrule\vspace{-14pt}}
+  - \predate{}
+  - \postdate{}
 ---
 
 ```{r setup, include = FALSE}
 knitr::opts_knit$set(root.dir = "..")
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.align = "center")
+
+# Bring in the code from these two files, so the chunks below run it and the appendix shows it in full
+knitr::read_chunk("../code/setup.R", labels = "data")
+knitr::read_chunk("../code/report_helpers.R", labels = "helpers")
 ```
 
 ```{r data}
-# Data, packages and the number formatting helpers (3 significant figures)
-source("code/setup.R")
-source("code/report_helpers.R")
+```
+
+```{r helpers}
 ```
 
 # Executive summary {-}
 
-# Introduction and data
+# Data
 
-**Questions.**
-
-**Data.**
-
-# Q1: Playing time and training
+# Who plays the most, and do players who train harder play more?
 
 ```{r q1-eda}
 # Data explored
@@ -47,10 +55,10 @@ source("code/report_helpers.R")
 
 **Data explored.**
 
-## Minutes played
+## Which factors are linked to playing time?
 
 ```{r q1-minutes}
-# Minutes played
+# Which factors are linked to playing time?
 ```
 
 **Methods.**
@@ -59,10 +67,10 @@ source("code/report_helpers.R")
 
 **Fit.**
 
-## Training load effect across players and teams
+## Is the link between training load and minutes the same for every player?
 
 ```{r q1-teams}
-# Training load effect across players and teams
+# Is the link between training load and minutes the same for every player?
 ```
 
 **Methods.**
@@ -71,10 +79,10 @@ source("code/report_helpers.R")
 
 **Fit.**
 
-## Training load, playing time and injury risk
+## Do Ashford's players fit this pattern?
 
-```{r q1-tradeoff}
-# Training load, playing time and injury risk
+```{r q1-ashford}
+# Do Ashford's players fit this pattern?
 ```
 
 **Methods.**
@@ -83,7 +91,7 @@ source("code/report_helpers.R")
 
 ## Answer {-}
 
-# Q2: Ashford's results
+# What is linked to Ashford's results?
 
 ```{r q2-eda}
 # Data explored
@@ -91,10 +99,10 @@ source("code/report_helpers.R")
 
 **Data explored.**
 
-## Goals scored and conceded
+## How do venue and opponent strength relate to goals?
 
 ```{r q2-goals}
-# Goals scored and conceded
+# How do venue and opponent strength relate to goals?
 ```
 
 **Methods.**
@@ -103,10 +111,10 @@ source("code/report_helpers.R")
 
 **Fit.**
 
-## Wins, draws and losses
+## How do venue and opponent strength relate to results?
 
 ```{r q2-results}
-# Wins, draws and losses
+# How do venue and opponent strength relate to results?
 ```
 
 **Methods.**
@@ -115,10 +123,10 @@ source("code/report_helpers.R")
 
 **Fit.**
 
-## Predicting results from the goals models
+## Can the goals models reproduce the results?
 
 ```{r q2-predict}
-# Predicting results from the goals models
+# Can the goals models reproduce the results?
 ```
 
 **Methods.**
@@ -127,7 +135,7 @@ source("code/report_helpers.R")
 
 ## Answer {-}
 
-# Q3: Injury risk
+# Which players are more likely to get injured?
 
 ```{r q3-eda}
 # Data explored
@@ -135,10 +143,10 @@ source("code/report_helpers.R")
 
 **Data explored.**
 
-## Who gets injured
+## Which factors are linked to injury?
 
 ```{r q3-injury}
-# Who gets injured
+# Which factors are linked to injury?
 ```
 
 **Methods.**
@@ -147,10 +155,10 @@ source("code/report_helpers.R")
 
 **Fit.**
 
-## Training load and age
+## Does the link between training load and injury depend on age?
 
 ```{r q3-load-age}
-# Training load and age
+# Does the link between training load and injury depend on age?
 ```
 
 **Methods.**
@@ -167,7 +175,9 @@ source("code/report_helpers.R")
 
 # Appendix: R code {-}
 
-Workspace: <https://github.com/reeceama/Statistical-Modelling-II-Project>. Full names: Reece Amaru Mings-Alleyne, Sabrina Mezrar, Saema Joita Obaide, Sufia Mustafa, Summer Orchid Goh.
+Workspace: <https://github.com/reeceama/Statistical-Modelling-II-Project>
 
-```{r ref.label = setdiff(knitr::all_labels(), "setup"), echo = TRUE, eval = FALSE}
+Full names: Reece Amaru Mings-Alleyne, Sabrina Mezrar, Saema Joita Obaide, Sufia Mustafa, Summer Orchid Goh.
+
+```{r ref.label = c("data", "helpers", setdiff(knitr::all_labels(), c("setup", "data", "helpers"))), echo = TRUE, eval = FALSE}
 ```

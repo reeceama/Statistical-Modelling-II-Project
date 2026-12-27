@@ -37,9 +37,9 @@ n_home <- sum(match_data$home_away == "Home")
 
 **Questions.** Ashford United asked Meridian Analytics to analyse the 2023/24 Midland Premier League season. We chose three questions that each relate to a decision the club can act on and together use every variable in both datasets.
 
-1. *What drives a player's playing time, and does harder training pay off?* Training load is the one variable the club sets directly.
-2. *What determines Ashford's results?* This concerns the club that commissioned the report, and is the only question using the match data.
-3. *What makes a player more likely to get injured?* Knowing who is most at risk is the clearest use of the player data.
+1. *Who plays the most, and do players who train harder play more?* Training load is the one variable the club sets directly.
+2. *What is linked to Ashford's results?* This concerns the club that commissioned the report, and is the only question using the match data.
+3. *Which players are more likely to get injured?* Knowing who is most at risk is the clearest use of the player data.
 
 Q1 and Q3 are linked through training load: the last part of Q1 sets the minutes it gains against the injury risk estimated in Q3. Q2 complements them, as Q1 and Q3 study individual players across the league while Q2 studies Ashford's results as a team. The responses are of different types (continuous minutes, a binary injury outcome, and counts of goals and results), so each question needs its own kind of model.
 
