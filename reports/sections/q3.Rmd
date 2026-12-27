@@ -26,7 +26,7 @@ source("code/setup.R")
 source("code/report_helpers.R")
 ```
 
-# Q3: Injury risk
+# Which players are more likely to get injured?
 
 ```{r q3-eda}
 # Data explored
@@ -35,7 +35,7 @@ source("code/report_helpers.R")
 **Data explored.**
 The analysis used data from 620 football players, of whom 115 (18.5%) were injured. The main variables examined were age, training load, previous injuries, BMI and playing position, with additional checks involving minutes played and team.
 
-## Who gets injured
+## Which factors are linked to injury?
 
 ```{r q3-injury, results='hide'}
 # Full injury model
@@ -96,7 +96,7 @@ Holding other predictors constant, injury odds increased by 67% per previous inj
 **Fit.**
 The Hosmer–Lemeshow result depended on grouping (p = 0.0609 versus 0.0272 in a later check), and the model underpredicted injuries in the lowest- and highest-risk groups. Cook's distance flagged 51 observations for investigation. Excluding them changed effect sizes but not the directions of associations; the observations were retained.
 
-## Training load and age
+## Does the link between training load and injury depend on age?
 
 ```{r q3-load-age, results='hide'}
 

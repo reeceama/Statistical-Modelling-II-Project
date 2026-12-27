@@ -26,7 +26,7 @@ source("code/setup.R")
 source("code/report_helpers.R")
 ```
 
-# Q1: Playing time and training
+# Who plays the most, and do players who train harder play more?
 
 ```{r q1-eda}
 # Data explored
@@ -34,7 +34,7 @@ source("code/report_helpers.R")
 
 **Data explored.**
 
-## Minutes played
+## Which factors are linked to playing time?
 
 ```{r q1-minutes}
 # Minutes played

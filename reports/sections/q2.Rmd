@@ -22,7 +22,7 @@ source("code/setup.R")
 source("code/report_helpers.R")
 ```
 
-# Q2: Ashford's results
+# What is linked to Ashford's results?
 
 ```{r q2-summary, results = "hide"}
 # Data explored
@@ -32,7 +32,7 @@ table(match_data$home_away)
 
 **Data explored.** Over Ashford's `r nrow(match_data)` matches, they scored `r f(mean(match_data$goals_scored[match_data$home_away == "Home"]), 2)` goals per match at home and `r f(mean(match_data$goals_scored[match_data$home_away == "Away"]), 2)` away, and conceded `r f(mean(match_data$goals_conceded[match_data$home_away == "Home"]), 2)` and `r f(mean(match_data$goals_conceded[match_data$home_away == "Away"]), 2)`. Opponent rank runs from 1 (strongest) to 24 (weakest). We model goals scored and conceded, then match results, then use the goals models to predict results.
 
-## Goals scored and conceded
+## How do venue and opponent strength relate to goals?
 
 ```{r q2-goals, results = "hide"}
 # Poisson model for goals scored
@@ -145,7 +145,7 @@ ggplot() +
 
 **Fit.** Neither model shows lack of fit (goals scored: deviance `r f(deviance(goals_scored_model))` on `r df.residual(goals_scored_model)` df, `r p_text(pchisq(deviance(goals_scored_model), df.residual(goals_scored_model), lower.tail = FALSE))`; conceded: `r f(deviance(goals_conceded_model))`, `r p_text(pchisq(deviance(goals_conceded_model), df.residual(goals_conceded_model), lower.tail = FALSE))`). Goals conceded is underdispersed (Pearson dispersion `r f(sum(residuals(goals_conceded_model, type = "pearson")^2) / df.residual(goals_conceded_model), 2)`), so its standard errors are conservative. Without the 8 to 0 win, every effect keeps its direction but the evidence weakens.
 
-## Wins, draws and losses
+## How do venue and opponent strength relate to results?
 
 ```{r q2-results, results = "hide"}
 # Wins, draws and losses (Sufia). Copied from code/week09/week09_final.R, section 5,
@@ -249,7 +249,7 @@ barplot(t(prop.table(margin.table(match_three_way, c(2, 3)), 1)), beside = TRUE,
 
 **Fit.** The selected model shows no lack of fit (deviance `r f(deviance(m_hs_hr))` on `r df.residual(m_hs_hr)` df, `r p_text(pchisq(deviance(m_hs_hr), df.residual(m_hs_hr), lower.tail = FALSE))`), but `r sum(fitted(m_hs_hr) < 5)` of the 18 fitted counts are below 5, so the tests have low power and the odds ratio is imprecise.
 
-## Predicting results from the goals models
+## Can the goals models reproduce the results?
 
 ```{r q2-predict, results = "hide"}
 # Predict expected goals for each match
