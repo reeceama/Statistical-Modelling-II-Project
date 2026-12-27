@@ -28,12 +28,49 @@ source("code/report_helpers.R")
 
 # Which players are more likely to get injured?
 
-```{r q3-eda}
-# Data explored
+```{r q3-eda, include=FALSE}
+# Overall injury rate
+table(player_data$injured)
+mean(player_data$injured == 1) * 100
+
+# Injury rates by player characteristics
+q3_eda_rates <- function(x) {
+  round(100 * prop.table(
+    table(x, player_data$injured),
+    margin = 1
+  )[, "1"], 1)
+}
+
+q3_eda_rates(player_data$prev_injuries)
+q3_eda_rates(player_data$training_load)
+q3_eda_rates(player_data$position)
+q3_eda_rates(player_data$team)
+
+# Injury rates by age group
+q3_eda_age <- cut(
+  player_data$age,
+  breaks = c(-Inf, 24, 29, Inf),
+  labels = c("24 or under", "25-29", "30 or over")
+)
+
+q3_eda_rates(q3_eda_age)
+
+# Previous injuries: comparison with Poisson
+q3_eda_previous <- player_data$prev_injuries
+
+mean(q3_eda_previous)
+var(q3_eda_previous)
+
+# Observed and expected percentage of zeros
+mean(q3_eda_previous == 0) * 100
+dpois(0, mean(q3_eda_previous)) * 100
+
+table(q3_eda_previous)
 ```
 
-**Data explored.**
-The analysis used data from 620 football players, of whom 115 (18.5%) were injured. The main variables examined were age, training load, previous injuries, BMI and playing position, with additional checks involving minutes played and team.
+**Data explored.** Of the 620 players, 115 (18.5%) were injured during the season. Injury rates increased with previous injuries, from 10.8% among players with no previous injuries to 42.9% among those with four. Rates also increased with age, from 12.8% among players aged 24 or under to 33.8% among those aged 30 or over. Players at training load levels 4–5 had higher injury rates (approximately 26%) than those at levels 1–3 (11.3–15.9%). Goalkeepers had the highest observed injury rate (27.4%) and defenders the lowest (15.7%). Rates varied across clubs (8.3–44.4%), although some differences may reflect small group sizes.
+
+Previous injury counts showed overdispersion relative to a Poisson distribution (mean 0.903, variance 1.176), with more players having no previous injuries than expected (47.6% versus 40.5%). These exploratory associations are unadjusted, motivating further modelling to assess the relationship between each characteristic and injury risk while accounting for other factors.
 
 ## Which factors are linked to injury?
 

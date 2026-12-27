@@ -28,23 +28,169 @@ source("code/report_helpers.R")
 
 # Who plays the most, and do players who train harder play more?
 
-```{r q1-eda}
-# Data explored
+```{r q1-eda, results='hide'}
+# Overall distribution of minutes played
+summary(player_data$minutes_played)
+sd(player_data$minutes_played)
+sum(player_data$minutes_played == 3960)
+
+# Minutes played by position
+q1_position_means <- aggregate(minutes_played ~ position,
+                               data = player_data, FUN = mean)
+
+# Minutes played by training load
+q1_load_means <- aggregate(minutes_played ~ training_load,
+                           data = player_data, FUN = mean)
+
+# Differences in playing time between teams
+q1_team_means <- aggregate(minutes_played ~ team,
+                           data = player_data, FUN = mean)
+
+# Training load by player characteristics
+aggregate(training_load ~ position,
+          data = player_data, FUN = mean)
+
+aggregate(training_load ~ prev_injuries,
+          data = player_data, FUN = mean)
+
+cor(player_data$training_load, player_data$age)
+cor(player_data$training_load, player_data$bmi)
 ```
 
-**Data explored.**
+**Data explored.** Across `r nrow(player_data)` players from `r length(unique(player_data$team))` clubs, seasonal playing time ranged from `r min(player_data$minutes_played)` to `r max(player_data$minutes_played)` minutes, with a mean of `r f(mean(player_data$minutes_played))` and a standard deviation of `r f(sd(player_data$minutes_played))` minutes. The mean and median were similar, although `r sum(player_data$minutes_played == 3960)` players reached the observed upper limit. Goalkeepers played the most on average (`r f(max(q1_position_means$minutes_played))` minutes), while forwards played the least (`r f(min(q1_position_means$minutes_played))` minutes). Mean playing time increased consistently with training load, from `r f(q1_load_means$minutes_played[1])` minutes at level 1 to `r f(q1_load_means$minutes_played[5])` at level 5. Average playing time also varied across teams, ranging from `r f(min(q1_team_means$minutes_played))` to `r f(max(q1_team_means$minutes_played))` minutes. Mean training load varied little across positions (3.10–3.42) and previous injury counts (3.15–3.33), with negligible linear correlations with age (0.062) and BMI (-0.042). These findings motivate a regression analysis to assess the association between training load and playing time while accounting for other player characteristics.
 
 ## Which factors are linked to playing time?
 
-```{r q1-minutes}
-# Minutes played
+```{r q1-minutes, results='hide'}
+# Full and reduced linear regression models
+q1_full <- lm(minutes_played ~ age + training_load +
+                prev_injuries + position + bmi,
+              data = player_data)
+
+# Backward elimination using partial F-tests
+drop1(q1_full, test = "F")
+
+q1_no_age <- update(q1_full, . ~ . - age)
+drop1(q1_no_age, test = "F")
+
+q1_no_bmi <- update(q1_no_age, . ~ . - bmi)
+drop1(q1_no_bmi, test = "F")
+
+q1_final <- update(q1_no_bmi, . ~ . - prev_injuries)
+q1_terms <- drop1(q1_final, test = "F")
+
+# Model comparison
+q1_comparison <- anova(q1_final, q1_full)
+q1_comparison
+q1_terms
+AIC(q1_full, q1_final)
+
+# Coefficients and confidence intervals
+q1_estimates <- cbind(
+  Estimate = coef(q1_final),
+  confint(q1_final)
+)
+q1_estimates
+summary(q1_final)
+
+# Residual diagnostics
+q1_residuals <- rstandard(q1_final)
+q1_normality <- shapiro.test(q1_residuals)
+
+# Studentised Breusch-Pagan test
+q1_bp <- lm(I(residuals(q1_final)^2) ~
+              training_load + position,
+            data = model.frame(q1_final))
+
+q1_bp_stat <- nobs(q1_final) * summary(q1_bp)$r.squared
+q1_bp_p <- pchisq(q1_bp_stat, df = 4, lower.tail = FALSE)
+
+# Influence and leverage
+q1_cooks <- cooks.distance(q1_final)
+q1_leverage <- hatvalues(q1_final)
+
+max(q1_cooks)
+sum(q1_cooks > 4/nobs(q1_final))
+max(q1_leverage)
+
+# Squared response model
+q1_squared <- lm(I((minutes_played / 1000)^2) ~
+                   training_load + position,
+                 data = player_data)
+
+q1_squared_normality <- shapiro.test(rstandard(q1_squared))
+
+# Ten-fold cross-validation
+set.seed(123)
+q1_n <- nrow(player_data)
+q1_folds <- sample(rep(1:10, length.out = q1_n))
+
+q1_pred_original <- rep(NA_real_, q1_n)
+q1_pred_squared <- rep(NA_real_, q1_n)
+
+for (k in 1:10) {
+  q1_train <- player_data[q1_folds != k, ]
+  q1_test <- player_data[q1_folds == k, ]
+
+  q1_cv_original <- update(q1_final, data = q1_train)
+  q1_cv_squared <- update(q1_squared, data = q1_train)
+
+  q1_pred_original[q1_folds == k] <-
+    predict(q1_cv_original, newdata = q1_test)
+
+  q1_mu <- predict(q1_cv_squared, newdata = q1_test)
+
+  q1_pred_squared[q1_folds == k] <- vapply(
+    q1_mu,
+    function(mu) {
+      mean(1000 * sqrt(pmax(
+        mu + residuals(q1_cv_squared), 0
+      )))
+    },
+    numeric(1)
+  )
+}
+
+q1_rmse_original <- sqrt(mean(
+  (player_data$minutes_played - q1_pred_original)^2
+))
+
+q1_rmse_squared <- sqrt(mean(
+  (player_data$minutes_played - q1_pred_squared)^2
+))
 ```
 
-**Methods.**
+**Methods.** Multiple linear regression was used because seasonal playing time is a continuous response variable. The initial model considered age, training load, previous injuries, position and BMI. Reduced models were assessed using partial F-tests and AIC to identify a simpler model without substantially compromising fit. Training load was treated numerically and position categorically, with goalkeepers as the reference group. A squared response was also investigated, with predictive performance compared using ten-fold cross-validation on the original minutes scale.
 
-**Results.**
+**Results.** Removing age, BMI and previous injuries did not significantly worsen model fit (`r p_text(q1_comparison[2, "Pr(>F)"])`) and reduced AIC from `r round(AIC(q1_full), 2)` to `r round(AIC(q1_final), 2)`. The reduced model was therefore preferred, retaining training load and position, both of which were significantly associated with playing time ($p < 0.001$). Holding position constant, each additional training load level was associated with `r round(q1_estimates["training_load", 1])` more minutes per season (95% CI: `r round(q1_estimates["training_load", 2])` to `r round(q1_estimates["training_load", 3])`). Compared with goalkeepers at the same training load, defenders, midfielders and forwards played approximately `r round(abs(q1_estimates["positionDEF", 1]))`, `r round(abs(q1_estimates["positionMID", 1]))` and `r round(abs(q1_estimates["positionFWD", 1]))` fewer minutes, respectively. The estimated positional differences and their confidence intervals are presented in Table \ref{tab:q1-coefficients}.
 
-**Fit.**
+```{r q1-coefficients}
+q1_coef_table <- data.frame(
+  Predictor = c("Training load", "Defender",
+                "Forward", "Midfielder"),
+  Estimate = round(q1_estimates[-1, 1]),
+  Lower = round(q1_estimates[-1, 2]),
+  Upper = round(q1_estimates[-1, 3])
+)
+
+knitr::kable(
+  q1_coef_table,
+  format = "latex",
+  row.names = FALSE,
+  col.names = c("Predictor", "Estimate",
+                "95% CI lower", "95% CI upper"),
+  caption = "Estimated effects on seasonal playing time (minutes), with goalkeepers as the reference position.",
+  label = "q1-coefficients",
+  booktabs = FALSE
+)
+```
+
+
+**Fit.** The model explained `r round(100 * summary(q1_final)$r.squared, 1)`% of the variation in playing time, with a residual standard error of `r round(summary(q1_final)$sigma)` minutes, indicating substantial variation around the fitted values. Residual plots showed no obvious non-linearity and approximate normality. Despite a slight decrease in residual spread at higher fitted values, the Breusch-Pagan test provided no significant evidence of heteroscedasticity (`r p_text(q1_bp_p)`). Although `r sum(q1_cooks > 4/nobs(q1_final))` observations exceeded the Cook's distance screening threshold of $4/n$, the maximum was only `r round(max(q1_cooks), 3)`, suggesting that no single observation was extremely influential.
+
+Squaring the response worsened residual normality (Shapiro-Wilk $p < 0.001$, compared with `r p_text(q1_normality$p.value)` for the original model), while cross-validated RMSE remained similar (`r round(q1_rmse_original, 2)` versus `r round(q1_rmse_squared, 2)` minutes). The original model was therefore retained for its interpretability and better residual normality, with no meaningful improvement in predictive accuracy from the transformation. However, substantial individual variation remains unexplained, and potential dependence between players within teams is investigated below.
+
+
 
 ## Is the link between training load and minutes the same for every player?
 
