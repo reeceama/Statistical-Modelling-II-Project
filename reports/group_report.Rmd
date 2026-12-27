@@ -45,11 +45,7 @@ knitr::read_chunk("../code/report_helpers.R", labels = "helpers")
 
 # Executive summary {-}
 
-# Choice of questions and data
-
-**Choice of questions.**
-
-**Data.**
+# Data
 
 # Who plays the most, and do players who train harder play more?
 
