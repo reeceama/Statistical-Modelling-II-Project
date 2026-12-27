@@ -88,13 +88,13 @@ q3_trend_test
 ```
 
 **Methods.**
-A binomial logistic regression initially considered age, training load, previous injuries, BMI and playing position. Removing BMI and position did not significantly worsen model fit (likelihood-ratio p = 0.551), and AIC decreased from 552.2 to 547.3. The simpler model retained age, training load and previous injuries.
+Because injury status is binary (injured or not injured), we fitted a binomial logistic regression to examine associations between player characteristics and injury odds. We initially included age, training load, previous injuries, BMI and playing position. Removing BMI and position did not significantly worsen model fit (likelihood-ratio test, p = 0.551), while AIC decreased from 552.2 to 547.3. We therefore retained the simpler model containing age, training load and previous injuries.
 
 **Results.**
-Holding other predictors constant, injury odds increased by 67% per previous injury (OR = 1.67, 95% CI: 1.40–2.00), 38% per training-load level (OR = 1.38, 95% CI: 1.11–1.71) and 69% per five years of age (OR = 1.69, 95% CI: 1.28–2.26). Exploratory tests showed increasing injury rates with previous injuries (10.8% with none versus 42.9% with four). Log-linear analysis also supported a training-load–injury association, but not a position–injury association.
+In the selected logistic regression model, holding other predictors constant, each additional previous injury was associated with 67% higher odds of injury (odds ratio [OR] = 1.67, 95% CI: 1.40–2.00). Each additional training-load level was associated with 38% higher odds (OR = 1.38, 95% CI: 1.11–1.71), while a five-year increase in age was associated with 69% higher odds (OR = 1.69, 95% CI: 1.28–2.26). Observed injury rates increased from 10.8% among players with no previous injuries to 42.9% among those with four. Log-linear analysis also provided evidence of an association between training load and injury, but not between playing position and injury.
 
 **Fit.**
-The Hosmer–Lemeshow result depended on grouping (p = 0.0609 versus 0.0272 in a later check), and the model underpredicted injuries in the lowest- and highest-risk groups. Cook's distance flagged 51 observations for investigation. Excluding them changed effect sizes but not the directions of associations; the observations were retained.
+We assessed model calibration using two methods of dividing players into 10 risk groups. Grouping by quantiles of predicted risk gave no statistically significant evidence of lack of fit (p = 0.0609), whereas forming equal-sized groups by ranking predicted risk suggested inadequate fit (p = 0.0272). Both approaches indicated that the model underpredicted injuries in the lowest- and highest-risk groups, so its calibration is uncertain. Cook's distance identified 51 potentially influential observations using the screening threshold 4/n. Excluding these observations changed the magnitudes but not the directions of the estimated associations. We retained them because they were not identified as data errors.
 
 ## Does the link between training load and injury depend on age?
 
@@ -119,50 +119,89 @@ AIC(q3_injury_model, q3_interaction_model)
 The logistic regression model was extended to test whether the association between training load and injury varied with age. An age × training-load interaction significantly improved model fit (p = 0.000185), reducing AIC from 547.3 to 535.3.
 
 **Results.**
-The estimated odds ratio per training-load level was 0.71 (95% CI: 0.47–1.07) at age 20, 2.17 (1.56–3.08) at age 30 and 3.78 (2.10–7.03) at age 35. At age 20, the confidence interval includes 1, so there is insufficient evidence of an association between training load and injury at that age. This suggests that higher training load was more strongly associated with injury among older players, as illustrated in the predicted-risk figure.
+The estimated odds ratio per training-load level was 0.71 (95% CI: 0.47–1.07) at age 20, 2.17 (1.56–3.08) at age 30 and 3.78 (2.10–7.03) at age 35. At age 20, the confidence interval includes 1, so there is insufficient evidence of an association between training load and injury at that age. This suggests that higher training load was more strongly associated with injury among older players, as illustrated in figure 4.
 
 **Fit.**
-Grouped goodness-of-fit results were sensitive to the number of groups (10 groups: p = 0.00264; 5, 8 and 12 groups: not significant). Adding minutes played did not significantly improve the baseline model (p = 0.585), while the estimated team random-intercept variance was zero. Therefore, model calibration should be interpreted cautiously.
+We retained the model with the age × training-load interaction as our final injury model because it improved model fit and reduced AIC. However, its calibration was uncertain. A grouped goodness-of-fit test using 10 groups suggested inadequate fit (p = 0.00264), whereas tests using 5, 8 and 12 groups did not show significant evidence of lack of fit (p = 0.708, 0.179 and 0.321, respectively). These differences suggest that the assessment of model fit depends on how predicted risks are grouped. Adding minutes played did not significantly improve the baseline model (p = 0.585), and the estimated team random-intercept variance was zero. We therefore interpret the predicted injury probabilities cautiously.
 
-```{r q3-risk-plot, echo=FALSE, fig.width=7, fig.height=5, fig.cap="Predicted injury probability by training load at ages 20, 25, 30 and 35, for players with one previous injury."}
-# Ages and training-load levels to display
+
+```{r q3-risk-plot, echo=FALSE, fig.width=7.4, fig.height=2.8, fig.cap="Predicted injury probability by training load at ages 20, 25, 30 and 35, for players with one previous injury. Shaded areas show pointwise 95% confidence intervals."}
+# Four panels showing predicted injury risk and uncertainty
 q3_ages <- c(20, 25, 30, 35)
 q3_loads <- 1:5
 
-# Predicted injury probabilities from the interaction model
-q3_risk <- sapply(q3_ages, function(a) {
-  predict(
-    q3_interaction_model,
-    newdata = data.frame(
-      age = rep(a, 5),
-      training_load = q3_loads,
-      prev_injuries = rep(1, 5)
-    ),
-    type = "response"
-  )
-})
-
-# Plot the predicted probabilities
-matplot(
-  q3_loads, q3_risk,
-  type = "b",
-  lty = 1:4,
-  pch = 1:4,
-  col = "black",
-  xlab = "Training load",
-  ylab = "Predicted probability of injury",
-  ylim = c(0, 1)
+par(
+  mfrow = c(1, 4),
+  mar = c(2.6, 2.2, 1.8, 0.5),
+  oma = c(1.8, 2.3, 0.5, 0.1),
+  mgp = c(1.5, 0.4, 0),
+  tcl = -0.3
 )
 
-legend(
-  "topleft",
-  legend = paste("Age", q3_ages),
-  lty = 1:4,
-  pch = 1:4,
-  col = "black",
-  bty = "n"
+for (i in seq_along(q3_ages)) {
+  a <- q3_ages[i]
+
+  new_players <- data.frame(
+    age = rep(a, 5),
+    training_load = q3_loads,
+    prev_injuries = rep(1, 5)
+  )
+
+  # Confidence intervals calculated on the log-odds scale
+  pred <- predict(
+    q3_interaction_model,
+    newdata = new_players,
+    type = "link",
+    se.fit = TRUE
+  )
+
+  risk <- plogis(pred$fit)
+  lower <- plogis(pred$fit - 1.96 * pred$se.fit)
+  upper <- plogis(pred$fit + 1.96 * pred$se.fit)
+
+  plot(
+    q3_loads, risk,
+    type = "n",
+    xlim = c(1, 5),
+    ylim = c(0, 1),
+    axes = FALSE,
+    xlab = "",
+    ylab = "",
+    main = paste("Age", a),
+    cex.main = 0.9
+  )
+
+  polygon(
+    c(q3_loads, rev(q3_loads)),
+    c(lower, rev(upper)),
+    col = "grey85",
+    border = NA
+  )
+
+  lines(q3_loads, risk, col = "black", lwd = 1.5)
+  points(q3_loads, risk, pch = 16, cex = 0.65)
+
+  axis(1, at = 1:5, cex.axis = 0.7)
+
+  if (i == 1) {
+    axis(2, at = seq(0, 1, 0.25), las = 1, cex.axis = 0.7)
+  } else {
+    axis(2, at = seq(0, 1, 0.25), labels = FALSE)
+  }
+
+  box()
+}
+
+mtext("Training load", side = 1, outer = TRUE, line = 0.6, cex = 0.8)
+mtext(
+  "Predicted injury probability",
+  side = 2,
+  outer = TRUE,
+  line = 0.7,
+  cex = 0.8
 )
 ```
+
 
 ```{r q3-supporting-checks, results='hide'}
 # ADDITIONAL SUPPORTING ANALYSIS FOR Q3
@@ -326,6 +365,13 @@ q3_baseline_fit <- q3_grouped_fit(
 round(q3_baseline_fit$table, 2)
 q3_baseline_fit$p_value
 
+# Baseline model: 10 groups using quantiles of predicted risk
+q3_baseline_quantile_fit <- q3_grouped_fit(
+  q3_injury_model, 10, "quantile"
+)
+
+q3_baseline_quantile_fit$p_value
+
 # Interaction model, different groupings
 q3_interaction_fit_p <- sapply(
   c(5, 8, 10, 12),
@@ -400,7 +446,33 @@ anova(
   q3_team_model,
   test = "Chisq"
 )
+
+# Five-year age odds ratio and 95% confidence interval
+q3_age5_or <- exp(5 * coef(q3_injury_model)["age"])
+
+q3_age5_ci <- exp(
+  5 * suppressMessages(
+    confint(q3_injury_model, parm = "age")
+  )
+)
+
+q3_age5_or
+q3_age5_ci
+
+# Team random-intercept model
+q3_random_team_model <- lme4::glmer(
+  injured ~ age + training_load + prev_injuries + (1 | team),
+  family = binomial,
+  data = player_data,
+  control = lme4::glmerControl(optimizer = "bobyqa")
+)
+
+q3_random_team_variance <- as.data.frame(
+  lme4::VarCorr(q3_random_team_model)
+)$vcov[1]
+
+q3_random_team_variance
 ```
 
 ## Answer {-}
-Previous injuries and age were associated with higher injury odds, while the relationship between training load and injury varied significantly with age. Higher training load was more strongly associated with injury among older players, although the findings should be interpreted cautiously because model fit was sensitive to the grouping method and the observational analysis cannot establish causation.
+We found that previous injuries and age were associated with higher injury odds. The link between training load and injury also depended on age (interaction p = 0.000185). At age 20, there was no clear association between training load and injury (OR = 0.71, 95% CI: 0.47–1.07), whereas at age 35 each additional training-load level was associated with 3.78 times the injury odds (95% CI: 2.10–7.03). This suggests that workload management may be particularly relevant for older players, although uncertainty in the model's fit means the predicted risks should be interpreted cautiously.
