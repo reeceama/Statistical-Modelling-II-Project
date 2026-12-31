@@ -29,12 +29,12 @@ source("code/report_helpers.R")
 # Executive summary {-}
 Higher training loads are associated with longer playing time, but also greater injury risk among older players. Ashford's results show a clear home advantage.
 
-We analysed simulated data from 620 players across 24 clubs and Ashford's 46 matches during the 2023/24 season.
+We analysed simulated data from 620 players across 24 clubs and Ashford's 46 matches during the 2023/24 season. We chose these three questions because they cover the club's main concerns, namely playing time, injuries and match results, and together use every variable in both datasets. The questions are linked through training load: Q1 finds that harder training goes with more minutes, and Q3 finds that it goes with more injuries for older players.
 
-1. **Higher training loads are associated with more playing time.** Each additional training load level was associated with 144 more minutes per season (95% CI: 96–191), equivalent to approximately 1.6 full matches. Ashford's players followed the wider league pattern.
+1. **Q1: Who plays the most, and do players who train harder play more?** Training load is the one variable the club sets directly, so it matters whether harder training earns players more time on the pitch. **Higher training loads are associated with more playing time.** Each additional training load level was associated with 144 more minutes per season (95% CI: 96–191), equivalent to approximately 1.6 full matches. Ashford's players followed the wider league pattern.
 
-2. **Ashford perform better at home.** Ashford won 65.2% of home matches compared with 30.4% away. Accounting for opponent strength, they were estimated to score twice as many goals at home (95% CI: 1.18–3.49 times as many). However, the estimated advantage was sensitive to an exceptional 8–0 victory.
+2. **Q2: What is linked to Ashford's results?** Results decide where Ashford finish in the league, so knowing what goes with winning, drawing or losing helps the club plan for home and away matches and against stronger and weaker opponents. **Ashford perform better at home.** Ashford won 65.2% of home matches compared with 30.4% away. Accounting for opponent strength, they were estimated to score twice as many goals at home (95% CI: 1.18–3.49 times as many). However, the estimated advantage was sensitive to an exceptional 8–0 victory.
 
-3. **Injury risk varies with age, training load and previous injuries.** Injury rates increased with previous injuries. At age 30, each additional training load level was associated with 117% higher injury odds (95% CI: 56–208%), whereas no clear association was found at age 20.
+3. **Q3: Which players are more likely to get injured?** Injured players cannot be selected, so knowing who is most at risk helps the club manage training and its squad. **Injury risk varies with age, training load and previous injuries.** Injury rates increased with previous injuries. At age 30, each additional training load level was associated with 117% higher injury odds (95% CI: 56–208%), whereas no clear association was found at age 20.
 
 These findings describe associations rather than causal relationships, and individual predictions remain uncertain.
