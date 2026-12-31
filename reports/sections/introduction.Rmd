@@ -25,22 +25,22 @@ source("code/setup.R")
 source("code/report_helpers.R")
 ```
 
-# Introduction and data
+# Data
 
 ```{r intro-data}
-# Introduction and data (Sufia): sizes of the two datasets for the text
+# Data (Sufia): sizes of the two datasets and a check for missing values
 n_players <- nrow(player_data)
 n_teams <- length(unique(player_data$team))
 n_matches <- nrow(match_data)
 n_home <- sum(match_data$home_away == "Home")
+n_missing <- sum(is.na(player_data)) + sum(is.na(match_data))
+max_minutes <- max(player_data$minutes_played)
+n_capped <- sum(player_data$minutes_played == max_minutes)   # players at the season maximum
+stopifnot(n_missing == 0)
 ```
 
-**Questions.** Ashford United asked Meridian Analytics to analyse the 2023/24 Midland Premier League season. We chose three questions that each relate to a decision the club can act on and together use every variable in both datasets.
+We used two simulated datasets, so the league, clubs and players are fictional. Neither dataset has any missing values.
 
-1. *Who plays the most, and do players who train harder play more?* Training load is the one variable the club sets directly.
-2. *What is linked to Ashford's results?* This concerns the club that commissioned the report, and is the only question using the match data.
-3. *Which players are more likely to get injured?* Knowing who is most at risk is the clearest use of the player data.
+**Player data (Q1 and Q3).** The player data record `r n_players` players from `r n_teams` clubs, one row per player: team, position (goalkeeper, defender, midfielder or forward), age in years, minutes played over the season, training load (weekly training intensity from 1, low, to 5, high), number of injuries in the three previous seasons, body mass index (BMI), and whether the player was injured this season. Q1 uses minutes played as its response and Q3 uses injury (yes or no). Minutes played cannot exceed `r max_minutes`, and `r n_capped` players reached this maximum, which limits how well a linear model fits the top of the range.
 
-Q1 and Q3 are linked through training load: the last part of Q1 sets the minutes it gains against the injury risk estimated in Q3. Q2 complements them, as Q1 and Q3 study individual players across the league while Q2 studies Ashford's results as a team. The responses are of different types (continuous minutes, a binary injury outcome, and counts of goals and results), so each question needs its own kind of model.
-
-**Data.** The player data record `r n_players` players from `r n_teams` clubs: team, position (goalkeeper, defender, midfielder or forward), age, minutes played, training load (1 to 5), previous injuries, BMI, and whether the player was injured this season. Q1 uses minutes played as its response and Q3 uses injury. The match data record Ashford's `r n_matches` league matches (`r n_home` home, `r n_matches - n_home` away): venue, goals scored, goals conceded and the opponent's league rank (1 to 24; Ashford are 9th). Q2 uses goals and match results as its responses. All the data are simulated, and the league, clubs and players are fictional.
+**Match data (Q2).** The match data record Ashford's `r n_matches` league matches, `r n_home` at home and `r n_matches - n_home` away, one row per match: venue, goals scored, goals conceded and the opponent's league rank (1, strongest, to 24, weakest). Ashford are 9th, so rank 9 never appears. Q2 uses goals scored, goals conceded and the match result (win, draw or loss) as its responses.
